@@ -119,6 +119,14 @@ export function ReceiptPublicView({ token }: { token: string }) {
             <div className="border-t border-[#ECEEE9]" />
 
             <dl className="space-y-2.5 text-sm">
+              {snap.customer_name && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#626B66] shrink-0">Khách hàng</dt>
+                  <dd className="font-semibold text-[#252B28] text-right">
+                    {snap.customer_name}
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-3">
                 <dt className="text-[#626B66] shrink-0">Mã phiếu</dt>
                 <dd className="font-mono font-semibold text-[#252B28] text-right break-all">

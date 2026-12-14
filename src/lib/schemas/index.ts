@@ -14,6 +14,11 @@ export const startSessionSchema = z.object({
   package_code: packageCodeSchema,
   payment_method: paymentMethodSchema,
   idempotency_key: z.string().min(8),
+  customer_name: z
+    .string()
+    .trim()
+    .max(100, 'Tên khách hàng tối đa 100 ký tự.')
+    .optional(),
 });
 
 export const extendSessionSchema = z.object({

@@ -148,6 +148,14 @@ export function ReceiptQRModal({
           </div>
 
           <dl className="space-y-2 text-xs sm:text-sm">
+            {snap.customer_name && (
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-[#5A645E] shrink-0">Khách hàng</dt>
+                <dd className="font-semibold text-[#1E2521] text-right">
+                  {snap.customer_name}
+                </dd>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[#5A645E] shrink-0">Mã phiếu</dt>
               <dd className="font-mono font-semibold text-[#1E2521] text-right tabular-nums">

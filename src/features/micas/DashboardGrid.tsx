@@ -113,7 +113,8 @@ export function DashboardGrid() {
     const q = search.trim().toLowerCase();
     return micas.filter((m) => {
       if (q) {
-        const label = `thẻ the mica ${m.mica_code} ${m.mica_code}`.toLowerCase();
+        const label =
+          `thẻ the mica ${m.mica_code} ${m.mica_code} ${m.active_session?.customer_name ?? ''}`.toLowerCase();
         if (!label.includes(q)) return false;
       }
       if (filter === 'available') return !m.active_session;
@@ -195,8 +196,8 @@ export function DashboardGrid() {
                 spellCheck={false}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã thẻ…"
-                aria-label="Tìm mã thẻ"
+                placeholder="Tìm số thẻ hoặc tên khách…"
+                aria-label="Tìm số thẻ hoặc tên khách"
                 className="w-full h-9 rounded-lg bg-white border border-[#E4E6E1] pl-9 pr-3 text-sm text-[#1E2521] placeholder:text-[#848E88] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
               />
             </div>

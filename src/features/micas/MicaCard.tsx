@@ -114,7 +114,12 @@ export function MicaCard({
             <h3 className="text-[15px] font-semibold text-[#1E2521] tabular-nums leading-tight">
               Thẻ {mica.mica_code}
             </h3>
-            <p className="mt-1 text-xs text-[#5A645E] whitespace-nowrap">
+            {session.customer_name && (
+              <p className="mt-0.5 text-xs font-medium text-[#274A39] truncate">
+                {session.customer_name}
+              </p>
+            )}
+            <p className="mt-0.5 text-xs text-[#5A645E] whitespace-nowrap">
               {pkg.name}
               {session.extension_count > 0 && (
                 <span className="ml-1 font-semibold text-[#315C48]">

@@ -288,6 +288,11 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#1E2521] tabular-nums">
                           Thẻ {s.mica_code}
+                          {s.customer_name && (
+                            <span className="block font-sans font-medium text-xs text-[#274A39] mt-0.5">
+                              {s.customer_name}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 text-xs text-[#3C4540] tabular-nums">
                           {formatDateTimeHCM(s.started_at)}
@@ -347,6 +352,11 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
                         <span className="block text-[15px] font-bold text-[#1F2622] tabular-nums leading-tight">
                           Thẻ {s.mica_code}
                         </span>
+                        {s.customer_name && (
+                          <span className="block text-xs font-medium text-[#274A39] mt-0.5 truncate">
+                            {s.customer_name}
+                          </span>
+                        )}
                         <span className="block font-mono text-[11px] text-[#626B66] mt-0.5 truncate">
                           {s.session_code}
                         </span>

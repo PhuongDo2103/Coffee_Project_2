@@ -24,6 +24,7 @@ export function StartSessionDialog({
   onSuccess,
 }: StartSessionDialogProps) {
   const [cachedMica, setCachedMica] = useState<DashboardMica | null>(null);
+  const [customerName, setCustomerName] = useState('');
   const [packageCode, setPackageCode] = useState<PackageCode>('2h');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
@@ -35,6 +36,7 @@ export function StartSessionDialog({
   useEffect(() => {
     if (mica) {
       setCachedMica(mica);
+      setCustomerName('');
       setPackageCode('2h');
       setPaymentMethod('cash');
       setIdempotencyKey(generateUuid());
@@ -49,16 +51,20 @@ export function StartSessionDialog({
 
   const handleConfirm = async () => {
     setErrorMsg(null);
+    const trimmedName = customerName.trim();
     try {
       const result = await startMutation.mutateAsync({
         mica_id: activeMica.mica_id,
         package_code: packageCode,
         payment_method: paymentMethod,
         idempotency_key: idempotencyKey || generateUuid(),
+        ...(trimmedName ? { customer_name: trimmedName } : {}),
       });
       showToast({
         kind: 'success',
-        title: `Đã mở Thẻ ${activeMica.mica_code}`,
+        title: trimmedName
+          ? `Đã mở Thẻ ${activeMica.mica_code} — ${trimmedName}`
+          : `Đã mở Thẻ ${activeMica.mica_code}`,
         description: `${selectedPkg.name}, ${formatVND(selectedPkg.price_vnd)} (${PAYMENT_METHOD_LABELS[paymentMethod]})`,
       });
       onClose();
@@ -98,6 +104,26 @@ export function StartSessionDialog({
       }
     >
       <div className="space-y-5">
+        {/* Optional customer name */}
+        <div>
+          <label
+            htmlFor="start-session-customer-name"
+            className="block text-sm font-medium text-[#252B28] mb-1.5"
+          >
+            Tên khách hàng{' '}
+            <span className="font-normal text-xs text-[#626B66]">(không bắt buộc)</span>
+          </label>
+          <input
+            id="start-session-customer-name"
+            type="text"
+            maxLength={100}
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            placeholder="VD: Anh Minh, Chị Lan…"
+            className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] placeholder:text-[#8E9691] focus:border-[#315C48] focus:outline-none focus:ring-2 focus:ring-[#315C48]/15"
+          />
+        </div>
+
         {/* Step 1: Select package */}
         <div>
           <label className="block text-sm font-medium text-[#252B28] mb-2">
@@ -176,6 +202,7 @@ export function StartSessionDialog({
           <div className="space-y-0.5 text-sm">
             <div className="font-semibold text-[#1F2622]">
               Thẻ {activeMica.mica_code} ({selectedPkg.name})
+              {customerName.trim() ? ` — ${customerName.trim()}` : ''}
             </div>
             <div className="text-xs text-[#5E6762]">
               Thanh toán bằng {PAYMENT_METHOD_LABELS[paymentMethod]}

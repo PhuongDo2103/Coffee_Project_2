@@ -36,6 +36,7 @@ export interface Session {
   session_code: string; // e.g., PH-20261209-001
   mica_id: number;
   mica_code: string;
+  customer_name?: string | null;
   started_at: string; // ISO timestamptz (UTC)
   expires_at: string; // ISO timestamptz (UTC)
   checked_out_at: string | null;
@@ -84,6 +85,7 @@ export interface ReceiptSnapshot {
   tx_code: string;
   session_code: string;
   mica_code: string;
+  customer_name?: string | null;
   transaction_type: TransactionType;
   package_code: PackageCode;
   package_name: string;

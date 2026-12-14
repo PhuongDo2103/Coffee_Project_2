@@ -199,6 +199,14 @@ export function SessionDetailDrawer({
 
             <div className="p-4 space-y-3">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                {session.customer_name && (
+                  <div className="flex justify-between sm:flex-col sm:col-span-2">
+                    <dt className="text-[#5A645E]">Khách hàng</dt>
+                    <dd className="font-semibold text-[#1E2521]">
+                      {session.customer_name}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between sm:flex-col">
                   <dt className="text-[#5A645E]">Thời điểm bắt đầu</dt>
                   <dd className="font-semibold text-[#1E2521] tabular-nums">

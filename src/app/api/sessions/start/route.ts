@@ -13,13 +13,18 @@ export async function POST(request: Request) {
     const input = startSessionSchema.parse(raw);
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase.rpc('start_session', {
+    const trimmedCustomerName = input.customer_name?.trim() || null;
+    const rpcArgs: Record<string, unknown> = {
       p_mica_id: input.mica_id,
       p_package_code: input.package_code,
       p_payment_method: input.payment_method,
       p_idempotency_key: input.idempotency_key,
       p_actor_label: auth.user.full_name,
-    });
+    };
+    if (trimmedCustomerName) {
+      rpcArgs.p_customer_name = trimmedCustomerName;
+    }
+    const { data, error } = await supabase.rpc('start_session', rpcArgs);
 
     if (error) return jsonError(error, 'Không thể bắt đầu phiên.', 400);
 

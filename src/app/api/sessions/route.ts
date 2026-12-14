@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     let sessions = (rawSessions ?? []) as Session[];
     if (search) {
       sessions = sessions.filter((s) =>
-        `${s.session_code} mica ${s.mica_code} ${s.mica_code} ${s.cancel_reason ?? ''}`
+        `${s.session_code} mica ${s.mica_code} ${s.mica_code} ${s.customer_name ?? ''} ${s.cancel_reason ?? ''}`
           .toLowerCase()
           .includes(search)
       );
