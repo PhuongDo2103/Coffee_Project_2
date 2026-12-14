@@ -25,9 +25,9 @@ export const buttonVariants = cva(
           'bg-white text-[#B83232] border border-[#F0C8C8] hover:bg-[#FDF2F2] active:bg-[#FCE4E4] disabled:opacity-50',
       },
       size: {
-        sm: 'h-9 px-3 text-xs rounded-lg gap-1.5',
-        md: 'h-10 px-4 text-sm rounded-lg gap-2',
-        lg: 'h-11 px-5 text-sm font-semibold rounded-xl gap-2',
+        sm: 'h-9 px-3 text-xs rounded-md gap-1.5',
+        md: 'h-10 px-4 text-sm rounded-md gap-2',
+        lg: 'h-11 px-5 text-sm font-semibold rounded-lg gap-2',
       },
     },
     defaultVariants: {

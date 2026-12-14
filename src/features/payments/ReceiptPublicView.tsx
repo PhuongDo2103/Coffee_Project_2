@@ -154,7 +154,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#626B66]">Thời điểm thanh toán</dt>
+                <dt className="text-[#626B66]">Thanh toán lúc</dt>
                 <dd className="font-medium text-[#252B28] tabular-nums text-right">
                   {formatDateTimeHCM(snap.paid_at)}
                 </dd>
@@ -164,20 +164,24 @@ export function ReceiptPublicView({ token }: { token: string }) {
             <div className="rounded-xl bg-[#F7F7F4] border border-[#E5E8E5] p-3.5 space-y-2 text-xs sm:text-sm">
               {isExtension && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#626B66]">Bắt đầu lúc</span>
+                  <span className="text-[#626B66]">Giờ vào ban đầu</span>
                   <span className="font-medium text-[#252B28] tabular-nums">
                     {formatDateTimeHCM(snap.session_started_at)}
                   </span>
                 </div>
               )}
               <div className="flex justify-between gap-2">
-                <span className="text-[#626B66]">Bắt đầu áp dụng gói</span>
+                <span className="text-[#626B66]">
+                  {isExtension ? 'Giờ bắt đầu gia hạn' : 'Giờ bắt đầu'}
+                </span>
                 <span className="font-semibold text-[#252B28] tabular-nums">
                   {formatDateTimeHCM(snap.period_start)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#626B66]">Kết thúc gói</span>
+                <span className="text-[#626B66]">
+                  {isExtension ? 'Giờ hết hạn mới' : 'Giờ hết hạn'}
+                </span>
                 <span className="font-bold text-[#315C48] tabular-nums">
                   {formatDateTimeHCM(snap.period_end)}
                 </span>

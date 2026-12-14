@@ -91,7 +91,7 @@ function estimateBase64ByteLength(base64Payload: string): number {
 }
 
 /**
- * Validates a base64 image Data URL before persisting in Mock Engine.
+ * Validates a base64 image Data URL before persisting to Supabase.
  */
 export function validateStocktakePhotoDataUrl(
   dataUrl: string

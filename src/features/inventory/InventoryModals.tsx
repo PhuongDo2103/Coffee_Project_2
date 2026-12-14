@@ -172,7 +172,7 @@ export function IngredientFormModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="VD: Trà đen lá nguyên chất"
-            className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
+            className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
           />
         </div>
 
@@ -184,7 +184,7 @@ export function IngredientFormModal({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
             >
               {DEFAULT_INGREDIENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -199,7 +199,7 @@ export function IngredientFormModal({
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
                 placeholder="Nhập tên nhóm mới…"
-                className="mt-2 w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm focus-visible:border-[#315C48] focus-visible:outline-none"
+                className="mt-2 w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm focus-visible:border-[#315C48] focus-visible:outline-none"
               />
             )}
           </div>
@@ -211,7 +211,7 @@ export function IngredientFormModal({
             <select
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
             >
               {DEFAULT_INGREDIENT_UNITS.map((u) => (
                 <option key={u} value={u}>
@@ -226,7 +226,7 @@ export function IngredientFormModal({
                 value={customUnit}
                 onChange={(e) => setCustomUnit(e.target.value)}
                 placeholder="VD: thùng, bịch…"
-                className="mt-2 w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm focus-visible:border-[#315C48] focus-visible:outline-none"
+                className="mt-2 w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm focus-visible:border-[#315C48] focus-visible:outline-none"
               />
             )}
           </div>
@@ -243,7 +243,7 @@ export function IngredientFormModal({
               min="0"
               value={minStock}
               onChange={(e) => setMinStock(e.target.value)}
-              className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
             />
           </div>
 
@@ -258,7 +258,7 @@ export function IngredientFormModal({
                 min="0"
                 value={initialStock}
                 onChange={(e) => setInitialStock(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
               />
             </div>
           )}
@@ -440,7 +440,7 @@ export function StockInModal({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#5A645E]">
-                    Nguyên liệu #{idx + 1}
+                    Nguyên liệu {idx + 1}
                   </span>
                   {lines.length > 1 && (
                     <button
@@ -464,7 +464,7 @@ export function StockInModal({
                       onChange={(e) =>
                         updateLine(line.key, { ingredient_id: e.target.value })
                       }
-                      className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
+                      className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
                     >
                       {activeIngredients.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -484,7 +484,7 @@ export function StockInModal({
                       min="0.001"
                       value={line.quantity}
                       onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                      className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+                      className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
                     />
                   </div>
 
@@ -500,7 +500,7 @@ export function StockInModal({
                       onChange={(e) =>
                         updateLine(line.key, { unit_price_vnd: e.target.value })
                       }
-                      className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+                      className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
                     />
                   </div>
                 </div>
@@ -537,7 +537,7 @@ export function StockInModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="VD: Nhập từ nhà cung cấp Minh Tiến, thanh toán chuyển khoản…"
-            className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+            className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>
 
@@ -698,7 +698,7 @@ export function StockOutModal({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#5A645E]">
-                      Nguyên liệu #{idx + 1}
+                      Nguyên liệu {idx + 1}
                     </span>
                     {lines.length > 1 && (
                       <button
@@ -724,7 +724,7 @@ export function StockOutModal({
                             )
                           )
                         }
-                        className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
+                        className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
                       >
                         {availableIngredients.map((item) => (
                           <option key={item.id} value={item.id}>
@@ -747,7 +747,7 @@ export function StockOutModal({
                           )
                         }
                         placeholder="Số lượng"
-                        className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+                        className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
                       />
                     </div>
                   </div>
@@ -790,7 +790,7 @@ export function StockOutModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Nhập hoặc chọn lý do xuất…"
-              className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
             />
             <datalist id="stock-out-reason-list">
               {STOCK_OUT_REASONS.map((r) => (
@@ -808,7 +808,7 @@ export function StockOutModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ghi chú thêm nếu cần…"
-              className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
             />
           </div>
 
@@ -1014,7 +1014,7 @@ export function CreateStocktakeModal({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#5A645E]">
-                    Nguyên liệu #{idx + 1}
+                    Nguyên liệu {idx + 1}
                   </span>
                   {lines.length > 1 && (
                     <button
@@ -1038,7 +1038,7 @@ export function CreateStocktakeModal({
                       onChange={(e) =>
                         updateLine(line.key, { ingredient_id: e.target.value })
                       }
-                      className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
+                      className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none cursor-pointer"
                     >
                       {activeIngredients.map((item) => {
                         const takenElsewhere =
@@ -1057,7 +1057,7 @@ export function CreateStocktakeModal({
                     <label className="block text-[11px] font-medium text-[#5A645E] mb-1">
                       Tồn hệ thống
                     </label>
-                    <div className="h-9 rounded-lg border border-[#E4E6E1] bg-white/70 px-2.5 flex items-center text-sm font-semibold tabular-nums text-[#4A544E]">
+                    <div className="h-9 rounded-md border border-[#E4E6E1] bg-white/70 px-2.5 flex items-center text-sm font-semibold tabular-nums text-[#4A544E]">
                       {ing ? `${ing.current_stock} ${ing.unit}` : '-'}
                     </div>
                   </div>
@@ -1074,7 +1074,7 @@ export function CreateStocktakeModal({
                       onChange={(e) =>
                         updateLine(line.key, { actual_stock: e.target.value })
                       }
-                      className="w-full h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+                      className="w-full h-9 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-sm tabular-nums text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
                     />
                   </div>
                 </div>
@@ -1101,10 +1101,10 @@ export function CreateStocktakeModal({
                       onChange={(e) => updateLine(line.key, { reason: e.target.value })}
                       placeholder={
                         diff === 0
-                          ? 'Khớp tồn hệ thống (có thể để trống)'
+                          ? 'Ghi chú lý do chênh lệch (nếu có)'
                           : 'Bắt buộc nhập lý do chênh lệch…'
                       }
-                      className="w-full h-8 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-xs text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+                      className="w-full h-8 rounded-md border border-[#D4D9D3] bg-white px-2.5 text-xs text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
                     />
                   </div>
                 </div>
@@ -1134,17 +1134,17 @@ export function CreateStocktakeModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="VD: Kiểm kê định kỳ cuối ca tối…"
-            className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+            className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ảnh minh chứng kiểm kê (JPG, PNG, WebP — tối đa 2 MB)
+            Ảnh chụp kiểm kê (không bắt buộc, tối đa 2 MB)
           </label>
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#C7CEC8] bg-[#FAF9F6] hover:bg-[#F2F3EE] px-4 py-3 text-xs font-medium text-[#315C48] cursor-pointer transition-colors">
+          <label className="flex items-center justify-center gap-2 rounded-md border border-[#CFD4CE] bg-[#FAF9F6] hover:bg-[#EFEFE9] px-4 py-3 text-xs font-medium text-[#315C48] cursor-pointer transition-colors">
             <Camera className="h-4 w-4" aria-hidden="true" />
-            <span>{photoUrl ? 'Đổi ảnh minh chứng' : 'Chọn ảnh hoặc chụp bằng máy ảnh'}</span>
+            <span>{photoUrl ? 'Chọn ảnh khác' : 'Chọn ảnh hoặc chụp bằng máy ảnh'}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -1342,9 +1342,9 @@ export function ReviewStocktakeModal({
               ))}
             </ul>
             <p className="leading-relaxed">
-              Để đảm bảo tính nguyên tử, hệ thống từ chối duyệt toàn bộ phiếu. Bạn có thể{' '}
-              <strong>Từ chối phiếu</strong> để nhân viên đếm lại, hoặc bấm{' '}
-              <strong>Đối soát theo tồn hiện tại</strong> để cập nhật lại mốc hệ thống rồi kiểm tra trước khi duyệt lại.
+              Vì tồn kho đã thay đổi so với lúc đếm, hệ thống tạm chưa duyệt phiếu này để tránh lệch số. Bạn có thể{' '}
+              <strong>Từ chối toàn bộ phiếu</strong> để nhân viên đếm lại, hoặc bấm{' '}
+              <strong>Đối soát theo tồn hiện tại</strong> để cập nhật lại số hệ thống rồi kiểm tra trước khi duyệt.
             </p>
             <div className="pt-1">
               <Button
@@ -1485,7 +1485,7 @@ export function ReviewStocktakeModal({
             value={reviewNote}
             onChange={(e) => setReviewNote(e.target.value)}
             placeholder="VD: Đã đối chiếu ảnh cân và camera kho…"
-            className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+            className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>
 
@@ -1633,7 +1633,7 @@ export function ExportInventoryExcelModal({
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm tabular-nums"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -1644,7 +1644,7 @@ export function ExportInventoryExcelModal({
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm tabular-nums"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -1657,7 +1657,7 @@ export function ExportInventoryExcelModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm cursor-pointer"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm cursor-pointer"
               >
                 <option value="all">Tất cả nhóm</option>
                 {categories.map((c) => (
@@ -1674,7 +1674,7 @@ export function ExportInventoryExcelModal({
               <select
                 value={ingredientId}
                 onChange={(e) => setIngredientId(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm cursor-pointer"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm cursor-pointer"
               >
                 <option value="all">Tất cả nguyên liệu</option>
                 {ingredients.map((i) => (
@@ -1694,7 +1694,7 @@ export function ExportInventoryExcelModal({
               <select
                 value={staffId}
                 onChange={(e) => setStaffId(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm cursor-pointer"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm cursor-pointer"
               >
                 <option value="all">Tất cả nhân sự</option>
                 {accounts.map((a) => (
@@ -1711,7 +1711,7 @@ export function ExportInventoryExcelModal({
               <select
                 value={stocktakeStatus}
                 onChange={(e) => setStocktakeStatus(e.target.value as 'all' | StocktakeStatus)}
-                className="w-full h-10 rounded-lg border border-[#D7DBD4] bg-white px-3 text-sm cursor-pointer"
+                className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm cursor-pointer"
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="pending">Chờ duyệt</option>

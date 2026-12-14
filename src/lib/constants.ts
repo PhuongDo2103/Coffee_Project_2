@@ -1,4 +1,4 @@
-import { Mica, PackageCode, ServicePackage } from '@/types/database';
+import { PackageCode, ServicePackage } from '@/types/database';
 import {
   Ingredient,
   StockAlertState,
@@ -36,11 +36,6 @@ export const SERVICE_PACKAGES: Record<PackageCode, ServicePackage> = {
     active: true,
   },
 };
-
-export const MICAS_LIST: Mica[] = Array.from({ length: 20 }, (_, i) => ({
-  id: i + 1,
-  code: String(i + 1).padStart(2, '0'),
-}));
 
 export function generateAccessToken(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Download, FileSpreadsheet, RefreshCw } from 'lucide-react';
+import { Copy, Download, Eye, EyeOff, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import {
   AttendanceRecord,
   EmploymentStatus,
@@ -37,8 +37,14 @@ function extractError(err: unknown): string {
   return 'Đã xảy ra lỗi, vui lòng thử lại.';
 }
 
+function formatMonthLabel(ym: string): string {
+  const [y, m] = ym.split('-');
+  if (!y || !m) return ym;
+  return `Tháng ${Number(m)}/${y}`;
+}
+
 const INPUT_CLASS =
-  'w-full rounded-xl border border-[#DCE0DB] bg-white px-3.5 py-2.5 text-sm text-[#1E2521] placeholder:text-[#8E9691] focus:border-[#315C48] focus:outline-none focus:ring-2 focus:ring-[#315C48]/15';
+  'w-full rounded-md border border-[#D4D9D3] bg-white px-3 py-2 text-sm text-[#1E2521] placeholder:text-[#8E9691] focus:border-[#315C48] focus:outline-none focus:ring-2 focus:ring-[#315C48]/15';
 
 // =============================================================================
 // 1. CREATE / EDIT EMPLOYEE ACCOUNT MODAL (Owner Only)
@@ -69,12 +75,14 @@ export function EmployeeFormModal({
   const [hourlyRate, setHourlyRate] = useState('25000');
   const [employmentStatus, setEmploymentStatus] =
     useState<EmploymentStatus>('active');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setPassword('');
+    setShowPassword(false);
     if (editing) {
       setUsername(editing.username);
       setFullName(editing.full_name);
@@ -202,7 +210,7 @@ export function EmployeeFormModal({
             </label>
             <input
               type="tel"
-              required
+              required={role === 'staff'}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="0901234567"
@@ -246,20 +254,39 @@ export function EmployeeFormModal({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
             <label className="block text-xs font-medium text-[#4A534E] mb-1">
-              {editing ? 'Đặt lại mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu khởi tạo'}
+              {editing ? 'Mật khẩu mới' : 'Mật khẩu đăng nhập'}
             </label>
-            <input
-              type="password"
-              required={!editing}
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Tối thiểu 6 ký tự"
-              className={INPUT_CLASS}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required={!editing}
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Tối thiểu 6 ký tự"
+                className={`${INPUT_CLASS} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5A645E] hover:text-[#1E2521] cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {editing && (
+              <p className="mt-1 text-[11px] text-[#5A645E]">
+                Bỏ trống nếu không muốn đổi mật khẩu.
+              </p>
+            )}
           </div>
           {editing && (
             <div>
@@ -733,7 +760,7 @@ export function PayrollActionModal({
         showToast({
           kind: 'success',
           title: 'Đã chốt bảng lương',
-          description: `${record.employee_name} kỳ ${record.period_month}: ${formatVND(record.total_pay_vnd)}`,
+          description: `${record.employee_name} — ${formatMonthLabel(record.period_month)}: ${formatVND(record.total_pay_vnd)}`,
         });
       } else if (mode === 'pay') {
         await operationsRepository.markPayrollPaid(
@@ -771,7 +798,7 @@ export function PayrollActionModal({
       open={open}
       onClose={onClose}
       title={title}
-      subtitle={`${record.employee_name} (${record.employee_code}), kỳ lương ${record.period_month}.`}
+      subtitle={`${record.employee_name} (${record.employee_code}), ${formatMonthLabel(record.period_month)}.`}
       maxWidthClass="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">

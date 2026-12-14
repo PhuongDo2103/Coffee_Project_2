@@ -461,7 +461,7 @@ export function InventoryView() {
           </div>
 
           {/* Mobile & Narrow Tablet Card List (zero horizontal scroll) */}
-          <div className="md:hidden divide-y divide-[#ECEEE9]">
+          <div className="lg:hidden divide-y divide-[#ECEEE9]">
             {filteredIngredients.length === 0 ? (
               <div className="py-10 px-4 text-center text-sm text-[#4A544E]">
                 Không tìm thấy nguyên liệu phù hợp.
@@ -548,16 +548,18 @@ export function InventoryView() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
-                  <th className="py-3 px-4">Nguyên liệu</th>
-                  <th className="py-3 px-4">Nhóm</th>
-                  <th className="py-3 px-4 text-right">Tồn hiện tại</th>
-                  <th className="py-3 px-4 text-right">Ngưỡng tối thiểu</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  {isOwner && <th className="py-3 px-4 text-right">Thao tác</th>}
+                  <th className="py-3 px-4 whitespace-nowrap">Nguyên liệu</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Nhóm</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Tồn hiện tại</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Ngưỡng tối thiểu</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+                  {isOwner && (
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEA] text-sm">
@@ -580,14 +582,14 @@ export function InventoryView() {
                       <td className="py-3.5 px-4 text-[13px] font-medium text-[#3C4540]">
                         {ing.category}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-bold tabular-nums text-[#1E2521]">
+                      <td className="py-3.5 px-4 text-right font-bold tabular-nums whitespace-nowrap text-[#1E2521]">
                         {ing.current_stock}{' '}
                         <span className="font-normal text-[13px] text-[#4A544E]">{ing.unit}</span>
                       </td>
-                      <td className="py-3.5 px-4 text-right text-[13px] tabular-nums text-[#4A544E]">
+                      <td className="py-3.5 px-4 text-right text-[13px] tabular-nums whitespace-nowrap text-[#4A544E]">
                         {ing.min_stock} {ing.unit}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {inactive ? (
                           <span className="inline-flex rounded-md bg-[#ECECE6] px-2 py-0.5 text-xs font-medium text-[#4A544E]">
                             Ngừng dùng
@@ -597,31 +599,33 @@ export function InventoryView() {
                         )}
                       </td>
                       {isOwner && (
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingIng(ing);
-                              setIngModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[#244736] hover:bg-[#E9F0EA] cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                            Sửa
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (inactive) {
-                                handleToggleIngredient(ing);
-                              } else {
-                                setConfirmDeactivateIng(ing);
-                              }
-                            }}
-                            className="inline-flex items-center rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[#4A544E] hover:bg-[#F0EFEA] cursor-pointer"
-                          >
-                            {inactive ? 'Mở lại' : 'Ngừng dùng'}
-                          </button>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingIng(ing);
+                                setIngModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[#244736] hover:bg-[#E9F0EA] cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (inactive) {
+                                  handleToggleIngredient(ing);
+                                } else {
+                                  setConfirmDeactivateIng(ing);
+                                }
+                              }}
+                              className="inline-flex items-center rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[#4A544E] hover:bg-[#F0EFEA] cursor-pointer"
+                            >
+                              {inactive ? 'Mở lại' : 'Ngừng dùng'}
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -718,7 +722,10 @@ export function InventoryView() {
                     </span>
                     <span className="text-[#4D5651]">Người xuất: {v.created_by_name}</span>
                   </div>
-                  <span className="font-medium text-[#1E2521]">{v.reason}</span>
+                  <span className="font-medium text-[#1E2521]">
+                    <span className="font-normal text-[#5A645E]">Lý do: </span>
+                    {v.reason}
+                  </span>
                 </div>
                 <div className="divide-y divide-[#F2F2EC]">
                   {v.items.map((it, idx) => (
@@ -770,12 +777,12 @@ export function InventoryView() {
                         </span>
                         <StocktakeStatusPill status={k.status} />
                         <span className="text-xs font-medium text-[#4A544E] tabular-nums">
-                          {k.items.length} nguyên liệu
-                          {diffCount > 0 ? ` · ${diffCount} có chênh lệch` : ' · Khớp toàn bộ'}
+                          {k.items.length} nguyên liệu,{' '}
+                          {diffCount > 0 ? `${diffCount} món lệch` : 'khớp toàn bộ'}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[#5A645E] tabular-nums">
-                        Kiểm kê bởi {k.created_by_name} lúc {formatDateTimeHCM(k.occurred_at)}
+                        Người kiểm kê: {k.created_by_name} — {formatDateTimeHCM(k.occurred_at)}
                       </p>
                     </div>
 
@@ -805,39 +812,39 @@ export function InventoryView() {
                     {k.items.map((item) => (
                       <div
                         key={item.ingredient_id}
-                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs tabular-nums"
+                        className="p-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_104px_104px_112px] sm:items-center gap-2.5 sm:gap-3 text-xs tabular-nums"
                       >
                         <div className="min-w-0">
-                          <span className="font-semibold text-sm text-[#1E2521] block">
+                          <span className="font-semibold text-sm text-[#1E2521] block truncate">
                             {item.ingredient_name}
                           </span>
                           <span className="text-[#5A645E]">
-                            Lý do: {item.reason || '-'}
+                            Lý do: {item.reason || 'Không có'}
                           </span>
                         </div>
-                        <div className="flex items-center gap-4 shrink-0">
-                          <div>
+                        <div className="grid grid-cols-3 gap-2 sm:contents">
+                          <div className="sm:text-right">
                             <span className="text-[#626B66] block">Hệ thống</span>
-                            <strong className="text-[#1E2521]">
+                            <strong className="text-[#1E2521] whitespace-nowrap">
                               {item.system_stock_at_count} {item.unit}
                             </strong>
                           </div>
-                          <div>
+                          <div className="sm:text-right">
                             <span className="text-[#626B66] block">Thực tế</span>
-                            <strong className="text-[#315C48]">
+                            <strong className="text-[#315C48] whitespace-nowrap">
                               {item.actual_stock} {item.unit}
                             </strong>
                           </div>
-                          <div>
+                          <div className="sm:text-right">
                             <span className="text-[#626B66] block">Chênh lệch</span>
                             <strong
-                              className={
+                              className={`whitespace-nowrap ${
                                 item.difference < 0
                                   ? 'text-[#B83232]'
                                   : item.difference > 0
                                     ? 'text-[#315C48]'
                                     : 'text-[#5A645E]'
-                              }
+                              }`}
                             >
                               {item.difference > 0 ? `+${item.difference}` : item.difference}{' '}
                               {item.unit}
@@ -856,8 +863,8 @@ export function InventoryView() {
 
                   {k.reviewed_by_name && (
                     <p className="text-xs text-[#5A645E] pt-2 border-t border-[#F0EFEA] tabular-nums">
-                      {k.status === 'approved' ? 'Đã duyệt' : 'Từ chối'} bởi{' '}
-                      <strong>{k.reviewed_by_name}</strong> lúc{' '}
+                      {k.status === 'approved' ? 'Người duyệt:' : 'Người từ chối:'}{' '}
+                      <strong>{k.reviewed_by_name}</strong> —{' '}
                       {k.reviewed_at ? formatDateTimeHCM(k.reviewed_at) : '-'}
                       {k.review_note ? ` (${k.review_note})` : ''}
                     </p>

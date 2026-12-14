@@ -147,65 +147,65 @@ export function ReceiptQRModal({
             <StatusBadge kind={snap.transaction_type} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 text-xs sm:text-sm">
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Mã phiếu</span>
-              <span className="font-mono font-semibold text-[#252B28]">
+          <dl className="space-y-2 text-xs sm:text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Mã phiếu</dt>
+              <dd className="font-mono font-semibold text-[#1E2521] text-right tabular-nums">
                 {snap.receipt_code}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Mã giao dịch</span>
-              <span className="font-mono font-semibold text-[#252B28]">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Mã giao dịch</dt>
+              <dd className="font-mono font-semibold text-[#1E2521] text-right tabular-nums">
                 {snap.tx_code}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Mã lượt</span>
-              <span className="font-mono font-medium text-[#252B28]">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Mã lượt</dt>
+              <dd className="font-mono font-medium text-[#1E2521] text-right tabular-nums">
                 {snap.session_code}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Gói dịch vụ</span>
-              <span className="font-semibold text-[#252B28]">{snap.package_name}</span>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Gói dịch vụ</dt>
+              <dd className="font-semibold text-[#1E2521] text-right">{snap.package_name}</dd>
             </div>
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Phương thức</span>
-              <span className="font-medium text-[#252B28]">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Phương thức</dt>
+              <dd className="font-medium text-[#1E2521] text-right">
                 {PAYMENT_METHOD_LABELS[snap.payment_method]}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Thời điểm thanh toán</span>
-              <span className="font-medium text-[#252B28] tabular-nums">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#5A645E] shrink-0">Thanh toán lúc</dt>
+              <dd className="font-medium text-[#1E2521] text-right tabular-nums">
                 {formatDateTimeHCM(snap.paid_at)}
-              </span>
+              </dd>
             </div>
-          </div>
+          </dl>
 
           <div className="pt-2.5 mt-1 border-t border-[#EEF0EE] space-y-1.5 text-xs sm:text-sm">
             {isExtension && (
-              <div className="flex justify-between gap-2">
-                <span className="text-[#626B66]">Bắt đầu ban đầu</span>
-                <span className="font-medium text-[#252B28] tabular-nums">
+              <div className="flex justify-between gap-4">
+                <span className="text-[#5A645E]">Giờ vào ban đầu</span>
+                <span className="font-medium text-[#1E2521] tabular-nums text-right">
                   {formatDateTimeHCM(snap.session_started_at)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between gap-2">
-              <span className="text-[#626B66]">
-                {isExtension ? 'Bắt đầu áp dụng gói gia hạn' : 'Bắt đầu áp dụng gói'}
+            <div className="flex justify-between gap-4">
+              <span className="text-[#5A645E]">
+                {isExtension ? 'Giờ bắt đầu gia hạn' : 'Giờ bắt đầu'}
               </span>
-              <span className="font-semibold text-[#252B28] tabular-nums">
+              <span className="font-semibold text-[#1E2521] tabular-nums text-right">
                 {formatDateTimeHCM(snap.period_start)}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-[#626B66]">
-                {isExtension ? 'Kết thúc gói gia hạn' : 'Kết thúc gói'}
+            <div className="flex justify-between gap-4">
+              <span className="text-[#5A645E]">
+                {isExtension ? 'Giờ hết hạn mới' : 'Giờ hết hạn'}
               </span>
-              <span className="font-semibold text-[#315C48] tabular-nums">
+              <span className="font-semibold text-[#315C48] tabular-nums text-right">
                 {formatDateTimeHCM(snap.period_end)}
               </span>
             </div>
