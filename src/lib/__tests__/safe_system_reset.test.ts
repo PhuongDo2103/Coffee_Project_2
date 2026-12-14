@@ -781,6 +781,8 @@ describe('Safe Owner-Only System Reset (Security, RBAC, Backup, Rate Limit & Wor
       expect(sql).toContain('consecutive_failures');
       expect(sql).toContain("set_config('cphb.allow_verified_reset', 'on', true)");
       expect(sql).toContain("current_setting('cphb.allow_verified_reset', true) = 'on'");
+      // Supabase pg-safeupdate requires every DELETE to include a WHERE clause
+      expect(sql).not.toMatch(/DELETE FROM public\.[a-z_]+;/i);
     }
   });
 });

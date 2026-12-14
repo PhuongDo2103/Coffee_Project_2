@@ -750,77 +750,77 @@ BEGIN
   PERFORM set_config('cphb.allow_verified_reset', 'on', true);
 
   -- 1. Nhóm Thẻ / Giao dịch / Phiếu QR / Nhật ký phiên
-  DELETE FROM public.receipts;
+  DELETE FROM public.receipts WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('receipts', v_cnt);
 
-  DELETE FROM public.refunds;
+  DELETE FROM public.refunds WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('refunds', v_cnt);
 
-  DELETE FROM public.transaction_items;
+  DELETE FROM public.transaction_items WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('transaction_items', v_cnt);
 
-  DELETE FROM public.transactions;
+  DELETE FROM public.transactions WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('transactions', v_cnt);
 
-  DELETE FROM public.sessions;
+  DELETE FROM public.sessions WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('sessions', v_cnt);
 
-  DELETE FROM public.audit_logs;
+  DELETE FROM public.audit_logs WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('audit_logs', v_cnt);
 
-  DELETE FROM public.daily_code_counters;
+  DELETE FROM public.daily_code_counters WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('daily_code_counters', v_cnt);
 
   -- 2. Nhóm Kho nguyên liệu
-  DELETE FROM public.stock_movements;
+  DELETE FROM public.stock_movements WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stock_movements', v_cnt);
 
-  DELETE FROM public.stocktake_items;
+  DELETE FROM public.stocktake_items WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stocktake_items', v_cnt);
 
-  DELETE FROM public.stocktake_vouchers;
+  DELETE FROM public.stocktake_vouchers WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stocktake_vouchers', v_cnt);
 
-  DELETE FROM public.stock_out_items;
+  DELETE FROM public.stock_out_items WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stock_out_items', v_cnt);
 
-  DELETE FROM public.stock_out_vouchers;
+  DELETE FROM public.stock_out_vouchers WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stock_out_vouchers', v_cnt);
 
-  DELETE FROM public.stock_in_items;
+  DELETE FROM public.stock_in_items WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stock_in_items', v_cnt);
 
-  DELETE FROM public.stock_in_vouchers;
+  DELETE FROM public.stock_in_vouchers WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('stock_in_vouchers', v_cnt);
 
-  DELETE FROM public.ingredients;
+  DELETE FROM public.ingredients WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('ingredients', v_cnt);
 
   -- 3. Nhóm Chấm công, Bảng lương & Tài khoản Staff (TUYỆT ĐỐI GIỮ Owner)
-  DELETE FROM public.payroll_audit_logs;
+  DELETE FROM public.payroll_audit_logs WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('payroll_audit_logs', v_cnt);
 
-  DELETE FROM public.payroll_records;
+  DELETE FROM public.payroll_records WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('payroll_records', v_cnt);
 
-  DELETE FROM public.attendance_records;
+  DELETE FROM public.attendance_records WHERE true;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   v_deleted_counts := v_deleted_counts || jsonb_build_object('attendance_records', v_cnt);
 
