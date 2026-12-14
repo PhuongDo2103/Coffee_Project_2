@@ -193,7 +193,7 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
                 [
                   { id: 'all', label: 'Tất cả' },
                   { id: 'active', label: 'Đang sử dụng' },
-                  { id: 'checked_out', label: 'Đã thanh toán' },
+                  { id: 'checked_out', label: 'Đã kết thúc' },
                   { id: 'cancelled', label: 'Đã hủy' },
                 ] as const
               ).map((s) => (
@@ -259,7 +259,7 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
                       <th className="py-3.5 px-4">Mã lượt</th>
                       <th className="py-3.5 px-4">Thẻ</th>
                       <th className="py-3.5 px-4">Giờ bắt đầu</th>
-                      <th className="py-3.5 px-4">Thanh toán / Hủy</th>
+                      <th className="py-3.5 px-4">Kết thúc / Hủy</th>
                       <th className="py-3.5 px-4">Giờ kết thúc</th>
                       <th className="py-3.5 px-4 text-right">Đã thu / Hoàn</th>
                       <th className="py-3.5 px-4">Trạng thái</th>

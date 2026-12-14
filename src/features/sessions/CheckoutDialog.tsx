@@ -81,7 +81,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Không thể thanh toán. Vui lòng thử lại.'
+          : 'Không thể kết thúc lượt. Vui lòng thử lại.'
       );
     }
   };
@@ -92,8 +92,8 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
       onClose={onClose}
       title={
         step === 'success'
-          ? `Đã thanh toán Thẻ ${activeMica.mica_code}`
-          : `Thanh toán: Thẻ ${activeMica.mica_code}`
+          ? `Đã kết thúc Thẻ ${activeMica.mica_code}`
+          : `Kết thúc lượt: Thẻ ${activeMica.mica_code}`
       }
       subtitle={
         step === 'success'
@@ -120,7 +120,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
               loading={checkoutMutation.isPending}
               className="w-full sm:w-auto"
             >
-              Xác nhận thanh toán
+              Xác nhận kết thúc
             </Button>
           </>
         )
@@ -202,7 +202,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
             <SuccessCheckAnimation size="lg" />
 
             <h3 className="mt-4 text-lg font-semibold tracking-tight text-[#1E2521]">
-              Đã thanh toán Thẻ {activeMica.mica_code}
+              Đã kết thúc Thẻ {activeMica.mica_code}
             </h3>
             <p className="mt-1 text-sm text-[#5A645E] max-w-[300px] leading-relaxed">
               Lượt sử dụng đã kết thúc và thẻ đã trở về trạng thái trống.

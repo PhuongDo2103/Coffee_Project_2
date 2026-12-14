@@ -203,7 +203,7 @@ export function MicaCard({
           onClick={() => onCheckout(mica)}
           className="flex-1 h-8 rounded-md bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521] text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
         >
-          Thanh toán
+          Kết thúc
         </button>
         <span className="w-px h-4 bg-[#DCDCD3] mx-0.5 shrink-0" aria-hidden="true" />
         <button

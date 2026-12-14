@@ -107,7 +107,7 @@ export function SessionDetailDrawer({
                 }}
                 className="w-full sm:w-auto"
               >
-                Thanh toán
+                Kết thúc
               </Button>
               <Button
                 variant="primary"
@@ -221,7 +221,7 @@ export function SessionDetailDrawer({
                 </div>
                 {session.checked_out_at && (
                   <div className="flex justify-between sm:flex-col">
-                    <dt className="text-[#5A645E]">Thanh toán lúc</dt>
+                    <dt className="text-[#5A645E]">Kết thúc lúc</dt>
                     <dd className="font-semibold text-[#1E2521] tabular-nums">
                       {formatDateTimeHCM(session.checked_out_at)}
                     </dd>

@@ -52,7 +52,7 @@ const defaultLabels: Record<BadgeKind, string> = {
   active: 'Đang sử dụng',
   warning: 'Sắp hết giờ',
   expired: 'Hết giờ',
-  checked_out: 'Đã thanh toán',
+  checked_out: 'Đã kết thúc',
   cancelled: 'Đã hủy',
   initial: 'Mua gói mới',
   extension: 'Gia hạn',
