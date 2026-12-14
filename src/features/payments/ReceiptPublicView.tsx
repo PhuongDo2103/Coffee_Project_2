@@ -128,25 +128,13 @@ export function ReceiptPublicView({ token }: { token: string }) {
                 </div>
               )}
               <div className="flex justify-between gap-3">
-                <dt className="text-[#626B66] shrink-0">Mã phiếu</dt>
+                <dt className="text-[#626B66] shrink-0">Mã hóa đơn</dt>
                 <dd className="font-mono font-semibold text-[#252B28] text-right break-all">
-                  {snap.receipt_code}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#626B66] shrink-0">Mã giao dịch</dt>
-                <dd className="font-mono font-medium text-[#252B28] text-right break-all">
                   {snap.tx_code}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#626B66] shrink-0">Mã lượt sử dụng</dt>
-                <dd className="font-mono font-medium text-[#252B28] text-right break-all">
-                  {snap.session_code}
-                </dd>
-              </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#626B66]">Mã thẻ</dt>
+                <dt className="text-[#626B66]">Thẻ</dt>
                 <dd className="font-bold text-[#252B28] tabular-nums">
                   Thẻ {snap.mica_code}
                 </dd>
