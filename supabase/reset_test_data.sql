@@ -27,7 +27,8 @@ TRUNCATE TABLE
   public.payroll_audit_logs,
   public.payroll_records,
   public.attendance_records,
-  public.hourly_rate_history
+  public.hourly_rate_history,
+  public.login_rate_limits
 RESTART IDENTITY CASCADE;
 
 DELETE FROM public.employee_accounts WHERE username <> 'owner';

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth, requireOwner } from '@/lib/auth/serverAuth';
+import {
+  fetchVerifiedSessionUser,
+  readVerifiedCookiePayload,
+  requireOwner,
+  unauthorizedResponse,
+} from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { mapPublicUserRow } from '@/lib/supabase/operationsHelpers';
@@ -34,30 +39,50 @@ const patchAccountSchema = z.discriminatedUnion('action', [
 ]);
 
 export async function GET() {
-  const auth = await requireAuth();
-  if (auth.error) return auth.error;
+  const parsed = await readVerifiedCookiePayload();
+  if (!parsed) return unauthorizedResponse();
 
   try {
-    // Staff can only view their own profile (AUTH-025 / AUTH-030)
-    if (auth.user.role !== 'owner') {
+    // Staff: single DB lookup verifying session & returning strictly own profile (AUTH-025 / AUTH-030)
+    if (parsed.role !== 'owner') {
+      const user = await fetchVerifiedSessionUser(parsed);
+      if (!user) return unauthorizedResponse();
       return NextResponse.json(
-        { accounts: [auth.user] },
+        { accounts: [user] },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
+    // Owner: single DB query verifies live account_status + session_version + role AND returns all profiles (DEF-002)
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('employee_accounts')
       .select(
-        'id, employee_code, username, full_name, phone, role, start_date, hourly_rate_vnd, employment_status, account_status, created_at, updated_at'
+        'id, employee_code, username, full_name, phone, role, start_date, hourly_rate_vnd, employment_status, account_status, session_version, created_at, updated_at'
       )
       .order('employee_code', { ascending: true });
 
     if (error) return jsonError(error, 'Không thể tải danh sách nhân viên.', 500);
 
+    const rows = (data ?? []) as Array<Record<string, unknown>>;
+    const callerRow = rows.find((r) => String(r.id) === parsed.uid);
+    if (
+      !callerRow ||
+      callerRow.account_status !== 'active' ||
+      Number(callerRow.session_version) !== parsed.sv
+    ) {
+      return unauthorizedResponse();
+    }
+
+    if (callerRow.role !== 'owner') {
+      return NextResponse.json(
+        { accounts: [mapPublicUserRow(callerRow)] },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     return NextResponse.json(
-      { accounts: (data ?? []).map((r) => mapPublicUserRow(r as Record<string, unknown>)) },
+      { accounts: rows.map((r) => mapPublicUserRow(r)) },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {

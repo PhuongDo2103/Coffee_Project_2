@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth, requireOwner } from '@/lib/auth/serverAuth';
+import {
+  fetchVerifiedSessionUser,
+  readVerifiedCookiePayload,
+  requireOwner,
+  unauthorizedResponse,
+} from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { mapIngredientRow } from '@/lib/supabase/operationsHelpers';
@@ -31,8 +36,8 @@ const patchIngredientSchema = z.discriminatedUnion('action', [
 ]);
 
 export async function GET(request: Request) {
-  const auth = await requireAuth();
-  if (auth.error) return auth.error;
+  const parsed = await readVerifiedCookiePayload();
+  if (!parsed) return unauthorizedResponse();
 
   try {
     const { searchParams } = new URL(request.url);
@@ -41,18 +46,31 @@ export async function GET(request: Request) {
 
     let query = supabase
       .from('ingredients')
-      .select('*')
+      .select(
+        'id, code, name, category, unit, current_stock, min_stock, status, last_unit_cost_vnd, created_at, updated_at'
+      )
       .order('name', { ascending: true });
 
     if (!includeInactive) {
       query = query.eq('status', 'active');
     }
 
-    const { data, error } = await query;
-    if (error) return jsonError(error, 'Không thể tải danh mục nguyên liệu.', 500);
+    const [user, ingRes] = await Promise.all([
+      fetchVerifiedSessionUser(parsed),
+      query,
+    ]);
+
+    if (!user) return unauthorizedResponse();
+    if (ingRes.error) {
+      return jsonError(ingRes.error, 'Không thể tải danh mục nguyên liệu.', 500);
+    }
 
     return NextResponse.json(
-      { ingredients: (data ?? []).map((r) => mapIngredientRow(r as Record<string, unknown>)) },
+      {
+        ingredients: (ingRes.data ?? []).map((r) =>
+          mapIngredientRow(r as Record<string, unknown>)
+        ),
+      },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {

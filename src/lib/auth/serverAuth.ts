@@ -7,7 +7,7 @@ import { getNextHCMMidnightMs } from './sessionTime';
 
 export const SESSION_COOKIE_NAME = 'cphb_session_token';
 
-interface SignedSessionPayload {
+export interface SignedSessionPayload {
   uid: string;
   role: UserRole;
   sv: number;
@@ -97,16 +97,28 @@ export function parseAndVerifySessionToken(
   }
 }
 
+export function unauthorizedResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'Thời gian đăng nhập đã hết hoặc tài khoản đã bị khóa. Vui lòng đăng nhập lại.' },
+    { status: 401 }
+  );
+}
+
 /**
- * Verifies the HttpOnly cookie signature + expiry AND re-checks live account_status & session_version
- * in Supabase so locking an account or resetting its password revokes all active sessions immediately.
+ * Synchronously validates the HttpOnly cookie HMAC signature & expiry (0ms, no DB hit).
  */
-export async function getServerSessionUser(): Promise<PublicUser | null> {
+export async function readVerifiedCookiePayload(): Promise<SignedSessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const parsed = parseAndVerifySessionToken(token);
-  if (!parsed) return null;
+  return parseAndVerifySessionToken(token);
+}
 
+/**
+ * Verifies live account_status & session_version in Supabase for a pre-verified cookie payload.
+ */
+export async function fetchVerifiedSessionUser(
+  parsed: SignedSessionPayload
+): Promise<PublicUser | null> {
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -140,17 +152,22 @@ export async function getServerSessionUser(): Promise<PublicUser | null> {
   }
 }
 
+/**
+ * Verifies the HttpOnly cookie signature + expiry AND re-checks live account_status & session_version
+ * in Supabase so locking an account or resetting its password revokes all active sessions immediately.
+ */
+export async function getServerSessionUser(): Promise<PublicUser | null> {
+  const parsed = await readVerifiedCookiePayload();
+  if (!parsed) return null;
+  return fetchVerifiedSessionUser(parsed);
+}
+
 export async function requireAuth(): Promise<
   { user: PublicUser; error?: never } | { user?: never; error: NextResponse }
 > {
   const user = await getServerSessionUser();
   if (!user) {
-    return {
-      error: NextResponse.json(
-        { error: 'Thời gian đăng nhập đã hết hoặc tài khoản đã bị khóa. Vui lòng đăng nhập lại.' },
-        { status: 401 }
-      ),
-    };
+    return { error: unauthorizedResponse() };
   }
   return { user };
 }

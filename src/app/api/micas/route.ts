@@ -1,25 +1,40 @@
 import { NextResponse } from 'next/server';
-import { requireStaffAuthResponse } from '@/lib/auth/serverAuth';
+import {
+  fetchVerifiedSessionUser,
+  readVerifiedCookiePayload,
+  unauthorizedResponse,
+} from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 
+/**
+ * Optimized Dashboard Micas fetch (DEF-002):
+ * - Validates HMAC session cookie synchronously first (0ms).
+ * - Runs live session_version verification + read-only `dashboard_micas` fetch in parallel (1 DB round-trip).
+ * - Auto-checkout & 15-min warnings are handled by `pg_cron` (1 min), Dashboard background `POST /api/maintenance` (15s),
+ *   and inside all session mutation RPCs, so `GET /api/micas` stays fast and side-effect-free.
+ */
 export async function GET() {
-  const authError = await requireStaffAuthResponse();
-  if (authError) return authError;
+  const parsed = await readVerifiedCookiePayload();
+  if (!parsed) return unauthorizedResponse();
 
   try {
     const supabase = getSupabaseAdmin();
-    await supabase.rpc('run_auto_maintenance_tick');
+    const [user, micasRes] = await Promise.all([
+      fetchVerifiedSessionUser(parsed),
+      supabase
+        .from('dashboard_micas')
+        .select('mica_id, mica_code, active_session, total_paid_vnd, latest_receipt')
+        .order('mica_id', { ascending: true }),
+    ]);
 
-    const { data, error } = await supabase
-      .from('dashboard_micas')
-      .select('mica_id, mica_code, active_session, total_paid_vnd, latest_receipt')
-      .order('mica_id', { ascending: true });
-
-    if (error) return jsonError(error, 'Không thể tải danh sách thẻ mica.', 500);
+    if (!user) return unauthorizedResponse();
+    if (micasRes.error) {
+      return jsonError(micasRes.error, 'Không thể tải danh sách thẻ mica.', 500);
+    }
 
     return NextResponse.json(
-      { micas: data ?? [] },
+      { micas: micasRes.data ?? [] },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {

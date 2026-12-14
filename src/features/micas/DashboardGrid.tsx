@@ -83,6 +83,7 @@ export function DashboardGrid() {
     };
 
     const intervalMs = 15_000;
+    void tick();
     const id = window.setInterval(() => {
       void tick();
     }, intervalMs);
