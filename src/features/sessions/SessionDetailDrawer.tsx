@@ -208,22 +208,20 @@ export function SessionDetailDrawer({
                   </div>
                 )}
                 <div className="flex justify-between sm:flex-col">
-                  <dt className="text-[#5A645E]">Thời điểm bắt đầu</dt>
+                  <dt className="text-[#5A645E]">Giờ bắt đầu</dt>
                   <dd className="font-semibold text-[#1E2521] tabular-nums">
                     {formatDateTimeHCM(session.started_at)}
                   </dd>
                 </div>
                 <div className="flex justify-between sm:flex-col">
-                  <dt className="text-[#5A645E]">
-                    {isActive ? 'Hết hạn hiện tại' : 'Hết hạn cuối cùng'}
-                  </dt>
+                  <dt className="text-[#5A645E]">Giờ kết thúc</dt>
                   <dd className="font-semibold text-[#1E2521] tabular-nums">
                     {formatDateTimeHCM(session.expires_at)}
                   </dd>
                 </div>
                 {session.checked_out_at && (
                   <div className="flex justify-between sm:flex-col">
-                    <dt className="text-[#5A645E]">Thời điểm thanh toán</dt>
+                    <dt className="text-[#5A645E]">Thanh toán lúc</dt>
                     <dd className="font-semibold text-[#1E2521] tabular-nums">
                       {formatDateTimeHCM(session.checked_out_at)}
                     </dd>
@@ -231,7 +229,7 @@ export function SessionDetailDrawer({
                 )}
                 {session.cancelled_at && (
                   <div className="flex justify-between sm:flex-col">
-                    <dt className="text-[#5A645E]">Thời điểm hủy</dt>
+                    <dt className="text-[#5A645E]">Hủy lúc</dt>
                     <dd className="font-semibold text-[#B42E2E] tabular-nums">
                       {formatDateTimeHCM(session.cancelled_at)}
                     </dd>

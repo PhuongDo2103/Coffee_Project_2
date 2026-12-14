@@ -530,7 +530,7 @@ export function StockInModal({
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ghi chú phiếu nhập (tùy chọn)
+            Ghi chú phiếu nhập (không bắt buộc)
           </label>
           <input
             type="text"
@@ -801,7 +801,7 @@ export function StockOutModal({
 
           <div>
             <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-              Ghi chú (tùy chọn)
+              Ghi chú (không bắt buộc)
             </label>
             <input
               type="text"
@@ -1127,7 +1127,7 @@ export function CreateStocktakeModal({
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ghi chú chung phiếu kiểm kê (tùy chọn)
+            Ghi chú phiếu kiểm kê (không bắt buộc)
           </label>
           <input
             type="text"
@@ -1230,7 +1230,7 @@ export function ReviewStocktakeModal({
       showToast({
         kind: 'success',
         title: `Đã duyệt phiếu kiểm kê ${activeVoucher.stocktake_code}`,
-        description: `Đã áp dụng điều chỉnh đồng bộ cho ${activeVoucher.items.length} nguyên liệu.`,
+        description: `Đã cập nhật tồn kho cho ${activeVoucher.items.length} nguyên liệu.`,
       });
       onReviewed();
       onClose();
@@ -1254,7 +1254,7 @@ export function ReviewStocktakeModal({
         description: 'Vui lòng kiểm tra lại mức chênh lệch mới trước khi bấm duyệt phiếu.',
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể đối soát lại phiếu.');
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể cập nhật lại số hệ thống.');
     }
   };
 
@@ -1324,7 +1324,7 @@ export function ReviewStocktakeModal({
             className="rounded-xl bg-[#FDECEC] border border-[#F5C2C2] p-3.5 space-y-2 text-xs text-[#8C1D1D]"
           >
             <p className="font-semibold text-[#7A1818]">
-              Phát hiện xung đột tồn kho ở {conflictedLines.length} nguyên liệu — Không thể duyệt phiếu
+              Tồn kho đã thay đổi ở {conflictedLines.length} nguyên liệu — Chưa thể duyệt
             </p>
             <ul className="list-disc pl-4 space-y-1 tabular-nums">
               {conflictedLines.map(({ item, liveStock }) => (
@@ -1344,7 +1344,7 @@ export function ReviewStocktakeModal({
             <p className="leading-relaxed">
               Vì tồn kho đã thay đổi so với lúc đếm, hệ thống tạm chưa duyệt phiếu này để tránh lệch số. Bạn có thể{' '}
               <strong>Từ chối toàn bộ phiếu</strong> để nhân viên đếm lại, hoặc bấm{' '}
-              <strong>Đối soát theo tồn hiện tại</strong> để cập nhật lại số hệ thống rồi kiểm tra trước khi duyệt.
+              <strong>Cập nhật lại số hệ thống</strong> rồi kiểm tra trước khi duyệt.
             </p>
             <div className="pt-1">
               <Button
@@ -1353,7 +1353,7 @@ export function ReviewStocktakeModal({
                 size="sm"
                 onClick={handleReconcileConflicts}
               >
-                Đối soát theo tồn hiện tại
+                Cập nhật lại số hệ thống
               </Button>
             </div>
           </div>
@@ -1373,7 +1373,7 @@ export function ReviewStocktakeModal({
                   </span>
                   {drifted && (
                     <span className="text-[11px] font-semibold text-[#B83232]">
-                      Xung đột: tồn hiện tại {liveStock} {item.unit}
+                      Tồn mới: {liveStock} {item.unit}
                     </span>
                   )}
                 </div>
@@ -1437,7 +1437,7 @@ export function ReviewStocktakeModal({
                       </span>
                       {drifted && (
                         <span className="text-[11px] font-semibold text-[#B83232]">
-                          Xung đột: tồn hiện tại {liveStock} {item.unit}
+                          Tồn mới: {liveStock} {item.unit}
                         </span>
                       )}
                     </td>
@@ -1478,13 +1478,13 @@ export function ReviewStocktakeModal({
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ghi chú của Chủ quán (tùy chọn)
+            Ghi chú của Chủ quán (không bắt buộc)
           </label>
           <input
             type="text"
             value={reviewNote}
             onChange={(e) => setReviewNote(e.target.value)}
-            placeholder="VD: Đã đối chiếu ảnh cân và camera kho…"
+            placeholder="VD: Đã kiểm tra ảnh cân hàng trong kho…"
             className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>

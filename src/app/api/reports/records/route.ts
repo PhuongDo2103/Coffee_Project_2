@@ -84,7 +84,7 @@ export async function GET(request: Request) {
     if (receiptsRes.error) return jsonError(receiptsRes.error, 'Lỗi tải phiếu.', 500);
     if (txRefundsRes.error) return jsonError(txRefundsRes.error, 'Lỗi tải hoàn tiền.', 500);
     if (origTxsRes.error) return jsonError(origTxsRes.error, 'Lỗi tải GD gốc.', 500);
-    if (origSessionsRes.error) return jsonError(origSessionsRes.error, 'Lỗi tải phiên gốc.', 500);
+    if (origSessionsRes.error) return jsonError(origSessionsRes.error, 'Không thể tải dữ liệu gốc.', 500);
 
     const receiptMap = new Map<string, Receipt>();
     for (const rc of (receiptsRes.data ?? []) as Receipt[]) {

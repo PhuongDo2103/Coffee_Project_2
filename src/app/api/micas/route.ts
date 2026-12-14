@@ -30,7 +30,7 @@ export async function GET() {
 
     if (!user) return unauthorizedResponse();
     if (micasRes.error) {
-      return jsonError(micasRes.error, 'Không thể tải danh sách thẻ mica.', 500);
+      return jsonError(micasRes.error, 'Không thể tải danh sách thẻ.', 500);
     }
 
     return NextResponse.json(
@@ -38,6 +38,6 @@ export async function GET() {
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
-    return jsonError(err, 'Không thể tải danh sách thẻ mica.', 500);
+    return jsonError(err, 'Không thể tải danh sách thẻ.', 500);
   }
 }

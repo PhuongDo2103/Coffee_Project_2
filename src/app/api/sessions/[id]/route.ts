@@ -21,13 +21,13 @@ export async function GET(
       p_session_id: id,
     });
 
-    if (error) return jsonError(error, 'Không thể tải chi tiết phiên.', 500);
+    if (error) return jsonError(error, 'Không thể tải chi tiết lượt.', 500);
 
     return NextResponse.json(
       { detail: data ?? null },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
-    return jsonError(err, 'Không thể tải chi tiết phiên.', 500);
+    return jsonError(err, 'Không thể tải chi tiết lượt.', 500);
   }
 }

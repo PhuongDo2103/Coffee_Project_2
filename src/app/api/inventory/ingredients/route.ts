@@ -137,7 +137,7 @@ export async function POST(request: Request) {
         reference_id: data.id,
         actor_id: auth.user.id,
         actor_name: auth.user.full_name,
-        reason: 'Khởi tạo tồn đầu kỳ',
+        reason: 'Tồn ban đầu',
         note: null,
         occurred_at: data.created_at,
       });

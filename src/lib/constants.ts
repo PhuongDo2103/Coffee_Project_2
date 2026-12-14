@@ -71,7 +71,7 @@ export class StocktakeDriftConflictError extends Error {
   constructor(conflicts: StocktakeDriftConflict[]) {
     const names = conflicts.map((c) => c.ingredient_name).join(', ');
     super(
-      `Tồn kho của ${conflicts.length} nguyên liệu đã thay đổi trong lúc chờ duyệt (${names}). Vui lòng đối soát tồn kho hiện tại trước khi duyệt lại.`
+      `Tồn kho của ${conflicts.length} nguyên liệu đã thay đổi trong lúc chờ duyệt (${names}). Vui lòng bấm cập nhật lại số hệ thống rồi kiểm tra trước khi duyệt.`
     );
     this.name = 'StocktakeDriftConflictError';
     this.conflicts = conflicts;

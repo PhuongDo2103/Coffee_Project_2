@@ -269,8 +269,8 @@ export function buildReportDataset(params: {
   const periodLabel = getReportPeriodLabel(period);
   const incompleteNote = isIncompletePeriod
     ? period.type === 'daily'
-      ? `Dữ liệu lũy kế đến ${formatExcelDateTimeHCM(generatedAtIso)}`
-      : `Dữ liệu lũy kế đến ${formatDateHCM(generatedAtIso)}`
+      ? `Số liệu tính đến ${formatExcelDateTimeHCM(generatedAtIso)}`
+      : `Số liệu tính đến ${formatDateHCM(generatedAtIso)}`
     : null;
   const periodDisplayWithStatus = incompleteNote
     ? `${periodLabel} (${incompleteNote})`

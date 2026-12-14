@@ -24,7 +24,7 @@ export async function GET() {
       const { data: rotated, error: rotErr } = await supabase.rpc('rotate_shop_qr_token', {
         p_actor_id: auth.user.id,
       });
-      if (rotErr) return jsonError(rotErr, 'Không thể khởi tạo mã QR chấm công.', 500);
+      if (rotErr) return jsonError(rotErr, 'Không thể tạo mã QR chấm công.', 500);
       return NextResponse.json(
         { qr: rotated },
         { headers: { 'Cache-Control': 'no-store' } }

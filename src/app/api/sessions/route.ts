@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     }
 
     const { data: rawSessions, error: sessionsErr } = await query;
-    if (sessionsErr) return jsonError(sessionsErr, 'Không thể tải danh sách phiên.', 500);
+    if (sessionsErr) return jsonError(sessionsErr, 'Không thể tải danh sách lượt.', 500);
 
     let sessions = (rawSessions ?? []) as Session[];
     if (search) {
@@ -65,8 +65,8 @@ export async function GET(request: Request) {
         .in('session_id', sessionIds),
     ]);
 
-    if (txErr) return jsonError(txErr, 'Không thể tải giao dịch của phiên.', 500);
-    if (rfErr) return jsonError(rfErr, 'Không thể tải hoàn tiền của phiên.', 500);
+    if (txErr) return jsonError(txErr, 'Không thể tải giao dịch của lượt.', 500);
+    if (rfErr) return jsonError(rfErr, 'Không thể tải hoàn tiền của lượt.', 500);
 
     const paidMap = new Map<string, { total: number; count: number }>();
     for (const tx of txs ?? []) {
@@ -101,6 +101,6 @@ export async function GET(request: Request) {
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
-    return jsonError(err, 'Không thể tải danh sách phiên.', 500);
+    return jsonError(err, 'Không thể tải danh sách lượt.', 500);
   }
 }

@@ -221,7 +221,7 @@ export async function PATCH(request: Request) {
         return NextResponse.json(
           {
             error:
-              'Tồn kho đã thay đổi trong lúc phiếu chờ duyệt. Vui lòng đối soát tồn kho hiện tại trước khi duyệt lại.',
+              'Tồn kho đã thay đổi trong lúc chờ duyệt. Vui lòng bấm cập nhật lại số hệ thống rồi kiểm tra trước khi duyệt.',
             code: 'STOCKTAKE_DRIFT_CONFLICT',
             conflicts: res.conflicts ?? [],
           },
@@ -237,7 +237,7 @@ export async function PATCH(request: Request) {
         p_voucher_id: body.voucher_id,
         p_updates: body.updates ?? [],
       });
-      if (error) return jsonError(error, 'Không thể đối soát phiếu kiểm kê.', 400);
+      if (error) return jsonError(error, 'Không thể cập nhật lại số hệ thống của phiếu kiểm kê.', 400);
       return NextResponse.json({ voucher: data });
     }
 

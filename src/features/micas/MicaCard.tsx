@@ -166,7 +166,7 @@ export function MicaCard({
 
         <div className="mt-2 flex items-center justify-between gap-2 text-xs tabular-nums">
           <span className="text-[#5A645E]">
-            Hết hạn{' '}
+            Kết thúc{' '}
             <strong className="font-semibold text-[#1E2521]">
               {formatTimeHCM(session.expires_at)}
             </strong>

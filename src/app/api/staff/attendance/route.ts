@@ -127,9 +127,9 @@ export async function PATCH(request: Request) {
       p_note: body.note ?? null,
     });
 
-    if (error) return jsonError(error, 'Không thể đối soát ca chấm công.', 400);
+    if (error) return jsonError(error, 'Không thể xác nhận giờ làm.', 400);
     return NextResponse.json({ record: data });
   } catch (err) {
-    return jsonError(err, 'Không thể đối soát ca chấm công.', 400);
+    return jsonError(err, 'Không thể xác nhận giờ làm.', 400);
   }
 }

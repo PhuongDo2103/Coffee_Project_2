@@ -112,7 +112,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
               disabled={checkoutMutation.isPending}
               className="w-full sm:w-auto"
             >
-              Hủy thao tác
+              Hủy
             </Button>
             <Button
               variant="primary"
@@ -148,13 +148,13 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
                 <span className="font-semibold text-[#252B28]">{pkg.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#626B66]">Thời điểm bắt đầu</span>
+                <span className="text-[#626B66]">Giờ bắt đầu</span>
                 <span className="font-medium text-[#252B28] tabular-nums">
                   {formatDateTimeHCM(session.started_at)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#626B66]">Thời điểm hết hạn</span>
+                <span className="text-[#626B66]">Giờ kết thúc</span>
                 <span className="font-medium text-[#252B28] tabular-nums">
                   {formatTimeHCM(session.expires_at)}
                 </span>
@@ -176,7 +176,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
             </div>
 
             <p className="text-xs text-[#626B66] leading-relaxed">
-              Vui lòng kiểm tra kỹ mã thẻ và thông tin trước khi xác nhận. Sau khi thanh toán, lượt sử dụng sẽ kết thúc ngay, thẻ trở về trạng thái trống và không phát sinh khoản thu mới.
+              Sau khi xác nhận, lượt này sẽ kết thúc ngay, thẻ trở về trống và không thu thêm tiền.
             </p>
 
             {errorMsg && (

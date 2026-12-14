@@ -230,7 +230,7 @@ export function InventoryView() {
         kind: 'info',
         title: nextActive
           ? `Đã kích hoạt lại "${ing.name}"`
-          : `Đã ngừng sử dụng "${ing.name}"`,
+          : `Đã ngừng dùng "${ing.name}"`,
         description: nextActive
           ? undefined
           : 'Lịch sử nhập, xuất và kiểm kê vẫn được giữ nguyên trong báo cáo.',
@@ -482,7 +482,7 @@ export function InventoryView() {
                         </div>
                         <div className="mt-0.5 text-xs text-[#4A544E] tabular-nums">
                           {ing.code} · {ing.category}
-                          {inactive ? ' · Ngừng sử dụng' : ''}
+                          {inactive ? ' · Ngừng dùng' : ''}
                         </div>
                       </div>
                       <div className="shrink-0">
@@ -576,7 +576,7 @@ export function InventoryView() {
                           {ing.name}
                         </span>
                         <span className="text-xs text-[#4A544E] tabular-nums">
-                          {ing.code} {inactive ? '(Ngừng sử dụng)' : ''}
+                          {ing.code} {inactive ? '(Ngừng dùng)' : ''}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[13px] font-medium text-[#3C4540]">
@@ -881,7 +881,7 @@ export function InventoryView() {
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
           <div className="p-4 border-b border-[#EFEFEA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm w-full sm:w-auto">
-              <span className="text-xs font-semibold text-[#5A645E]">Khoảng đối soát:</span>
+              <span className="text-xs font-semibold text-[#5A645E]">Khoảng thời gian:</span>
               <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
                 <input
                   type="date"
@@ -901,7 +901,7 @@ export function InventoryView() {
               </div>
             </div>
             <span className="text-xs text-[#5A645E]">
-              Tồn cuối = Tồn đầu + Nhập - Xuất + ĐC tăng - ĐC giảm
+              Tồn cuối = Tồn đầu + Nhập - Xuất + Điều chỉnh tăng - Điều chỉnh giảm
             </span>
           </div>
 
@@ -945,11 +945,11 @@ export function InventoryView() {
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[#5A645E]">ĐC tăng</span>
+                    <span className="block text-[#5A645E]">Tăng kiểm kê</span>
                     <strong className="text-[#315C48]">{row.adjust_increase}</strong>
                   </div>
                   <div>
-                    <span className="block text-[#5A645E]">ĐC giảm</span>
+                    <span className="block text-[#5A645E]">Giảm kiểm kê</span>
                     <strong className="text-[#9A5008]">{row.adjust_decrease}</strong>
                   </div>
                 </div>
@@ -963,13 +963,13 @@ export function InventoryView() {
               <thead>
                 <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
                   <th className="py-3 px-4">Nguyên liệu</th>
-                  <th className="py-3 px-3 text-center">ĐVT</th>
-                  <th className="py-3 px-3 text-right">Tồn đầu kỳ</th>
-                  <th className="py-3 px-3 text-right">Tổng nhập</th>
-                  <th className="py-3 px-3 text-right">Tổng xuất</th>
-                  <th className="py-3 px-3 text-right">ĐC tăng</th>
-                  <th className="py-3 px-3 text-right">ĐC giảm</th>
-                  <th className="py-3 px-4 text-right">Tồn cuối kỳ</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Đơn vị</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Tồn đầu kỳ</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Tổng nhập</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Tổng xuất</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Tăng kiểm kê</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Giảm kiểm kê</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Tồn cuối kỳ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEA] text-sm tabular-nums">
@@ -1058,7 +1058,7 @@ export function InventoryView() {
       <Modal
         open={Boolean(confirmDeactivateIng)}
         onClose={() => setConfirmDeactivateIng(null)}
-        title="Xác nhận ngừng sử dụng nguyên liệu"
+        title="Xác nhận ngừng dùng nguyên liệu"
         subtitle={
           confirmDeactivateIng
             ? `${confirmDeactivateIng.name} (${confirmDeactivateIng.code})`

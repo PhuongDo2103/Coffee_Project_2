@@ -174,7 +174,7 @@ export async function POST(request: Request) {
       if (current.needs_review_count > 0) {
         return NextResponse.json(
           {
-            error: `Nhân viên còn ${current.needs_review_count} ca chấm công thiếu dữ liệu. Vui lòng đối soát xong trước khi chốt lương.`,
+            error: `Nhân viên còn ${current.needs_review_count} ca thiếu giờ làm. Vui lòng kiểm tra và xác nhận xong trước khi chốt lương.`,
           },
           { status: 400 }
         );

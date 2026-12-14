@@ -576,7 +576,7 @@ export function ResolveAttendanceModal({
     setWorkDate(record.work_date);
     setCheckInTime(record.check_in_at ? formatTimeHCM(record.check_in_at) : '08:00');
     setCheckOutTime(record.check_out_at ? formatTimeHCM(record.check_out_at) : '16:00');
-    setNote(record.note ? `Đã đối soát: ${record.note}` : '');
+    setNote(record.note ? `Đã kiểm tra: ${record.note}` : '');
   }, [open, record]);
 
   if (!record) return null;
@@ -628,7 +628,7 @@ export function ResolveAttendanceModal({
             Giờ làm việc sẽ được tính bằng Giờ ra ca trừ Giờ vào ca sau khi Chủ quán xác nhận.
           </div>
           <div className="font-medium text-[#6B420D]">
-            Chức năng đối soát chỉ áp dụng cho ca trong ngày.
+            Chỉ chỉnh được giờ làm trong cùng một ngày.
           </div>
         </div>
 
@@ -681,7 +681,7 @@ export function ResolveAttendanceModal({
             required
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="VD: Đã kiểm tra camera quầy, nhân viên về lúc 16:00."
+            placeholder="VD: Nhân viên quên quét mã lúc về 16:00."
             className={INPUT_CLASS}
           />
         </div>
@@ -831,7 +831,7 @@ export function PayrollActionModal({
 
         {mode === 'confirm' && (
           <p className="text-xs text-[#5A645E]">
-            Sau khi chốt, số liệu bảng lương kỳ này sẽ được khóa cứng và không tự động thay đổi nếu sau này chỉnh sửa chấm công hay thay đổi mức lương.
+            Sau khi chốt, bảng lương tháng này sẽ được khóa lại và không đổi kể cả khi sau này sửa mức lương.
           </p>
         )}
 

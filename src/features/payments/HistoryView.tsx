@@ -147,8 +147,8 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
               spellCheck={false}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã lượt, mã GD, số thẻ…"
-              aria-label="Tìm mã lượt, mã giao dịch hoặc mã thẻ"
+              placeholder="Tìm số thẻ, tên khách, mã phiếu…"
+              aria-label="Tìm số thẻ, tên khách hoặc mã phiếu"
               className="w-full h-9 rounded-lg bg-[#F7F7F4] border border-[#E4E6E1] pl-9 pr-3 text-sm text-[#1E2521] placeholder:text-[#848E88] focus-visible:bg-white focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
             />
           </div>
@@ -258,9 +258,9 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
                     <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
                       <th className="py-3.5 px-4">Mã lượt</th>
                       <th className="py-3.5 px-4">Thẻ</th>
-                      <th className="py-3.5 px-4">Bắt đầu</th>
+                      <th className="py-3.5 px-4">Giờ bắt đầu</th>
                       <th className="py-3.5 px-4">Thanh toán / Hủy</th>
-                      <th className="py-3.5 px-4">Hết hạn cuối</th>
+                      <th className="py-3.5 px-4">Giờ kết thúc</th>
                       <th className="py-3.5 px-4 text-right">Đã thu / Hoàn</th>
                       <th className="py-3.5 px-4">Trạng thái</th>
                       <th className="py-3.5 px-4 text-right">Chi tiết</th>
@@ -366,13 +366,13 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
 
                     <div className="grid grid-cols-2 gap-3 text-xs text-[#626B66]">
                       <div>
-                        <span className="block text-[11px] text-[#7A837E]">Bắt đầu</span>
+                        <span className="block text-[11px] text-[#7A837E]">Giờ bắt đầu</span>
                         <span className="block font-medium text-[#1F2622] tabular-nums mt-0.5">
                           {formatDateTimeHCM(s.started_at)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[11px] text-[#7A837E]">Hết hạn</span>
+                        <span className="block text-[11px] text-[#7A837E]">Giờ kết thúc</span>
                         <span className="block font-medium text-[#1F2622] tabular-nums mt-0.5">
                           {formatTimeHCM(s.expires_at)}
                         </span>

@@ -703,7 +703,7 @@ export function ReportsView() {
             <div className="px-4 sm:px-5 py-3.5 border-b border-[#ECECE6] flex items-center justify-between gap-3">
               <SegmentedTabs
                 layoutId="reports-detail-tab"
-                ariaLabel="Chi tiết đối soát"
+                ariaLabel="Chi tiết giao dịch và hoàn tiền"
                 surface="muted"
                 value={detailTab}
                 onChange={setDetailTab}

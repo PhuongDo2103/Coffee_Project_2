@@ -10,7 +10,7 @@ export async function POST() {
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase.rpc('run_auto_maintenance_tick');
-    if (error) return jsonError(error, 'Không thể cập nhật trạng thái phiên.', 500);
+    if (error) return jsonError(error, 'Không thể cập nhật trạng thái thẻ.', 500);
 
     const payload = (data ?? {}) as {
       server_time?: string;
@@ -24,6 +24,6 @@ export async function POST() {
       newlyWarnedMicas: payload.newly_warned_micas ?? [],
     });
   } catch (err) {
-    return jsonError(err, 'Không thể cập nhật trạng thái phiên.', 500);
+    return jsonError(err, 'Không thể cập nhật trạng thái thẻ.', 500);
   }
 }

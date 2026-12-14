@@ -74,7 +74,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
       showToast({
         kind: 'success',
         title: `Đã gia hạn cho Thẻ ${activeMica.mica_code}`,
-        description: `Hết hạn mới: ${formatTimeHCM(result.session.expires_at)} (${formatVND(extPkg.price_vnd)})`,
+        description: `Giờ kết thúc mới: ${formatTimeHCM(result.session.expires_at)} (${formatVND(extPkg.price_vnd)})`,
       });
       onClose();
       onSuccess(result.receipt);
@@ -90,7 +90,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
       open={Boolean(mica)}
       onClose={onClose}
       title={`Gia hạn dịch vụ: Thẻ ${activeMica.mica_code}`}
-      subtitle="Thời gian gia hạn được cộng nối tiếp vào thời điểm hết hạn hiện tại, giữ nguyên thời gian còn lại."
+      subtitle="Thời gian gia hạn được cộng nối tiếp vào giờ kết thúc hiện tại."
       preventBackdropClose={extendMutation.isPending}
       footer={
         <>
@@ -100,7 +100,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
             disabled={extendMutation.isPending}
             className="w-full sm:w-auto"
           >
-            Hủy thao tác
+            Hủy
           </Button>
           <Button
             variant="primary"
@@ -234,7 +234,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[#626B66]">Thời điểm hết hạn</span>
+            <span className="text-[#626B66]">Giờ kết thúc</span>
             <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
               <span className="text-[#626B66]">
                 {formatTimeHCM(session.expires_at)}

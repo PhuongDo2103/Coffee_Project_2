@@ -90,7 +90,7 @@ export function StartSessionDialog({
             disabled={startMutation.isPending}
             className="w-full sm:w-auto"
           >
-            Hủy thao tác
+            Hủy
           </Button>
           <Button
             variant="primary"

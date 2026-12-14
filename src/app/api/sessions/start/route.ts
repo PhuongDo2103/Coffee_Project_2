@@ -26,10 +26,10 @@ export async function POST(request: Request) {
     }
     const { data, error } = await supabase.rpc('start_session', rpcArgs);
 
-    if (error) return jsonError(error, 'Không thể bắt đầu phiên.', 400);
+    if (error) return jsonError(error, 'Không thể mở thẻ.', 400);
 
     return NextResponse.json(data);
   } catch (err) {
-    return jsonError(err, 'Không thể bắt đầu phiên.', 400);
+    return jsonError(err, 'Không thể mở thẻ.', 400);
   }
 }

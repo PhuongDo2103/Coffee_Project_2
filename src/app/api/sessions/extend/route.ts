@@ -21,10 +21,10 @@ export async function POST(request: Request) {
       p_actor_label: auth.user.full_name,
     });
 
-    if (error) return jsonError(error, 'Không thể gia hạn phiên.', 400);
+    if (error) return jsonError(error, 'Không thể gia hạn thẻ.', 400);
 
     return NextResponse.json(data);
   } catch (err) {
-    return jsonError(err, 'Không thể gia hạn phiên.', 400);
+    return jsonError(err, 'Không thể gia hạn thẻ.', 400);
   }
 }

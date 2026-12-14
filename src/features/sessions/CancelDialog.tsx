@@ -215,13 +215,13 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
               </p>
             </div>
             <div>
-              <span className="text-[#626B66]">Bắt đầu</span>
+              <span className="text-[#626B66]">Giờ bắt đầu</span>
               <p className="mt-0.5 font-medium text-[#252B28] tabular-nums">
                 {formatDateTimeHCM(session.started_at)}
               </p>
             </div>
             <div>
-              <span className="text-[#626B66]">Hết hạn hiện tại</span>
+              <span className="text-[#626B66]">Giờ kết thúc</span>
               <p className="mt-0.5 font-medium text-[#252B28] tabular-nums">
                 {formatTimeHCM(session.expires_at)}
               </p>
@@ -366,7 +366,7 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
                     htmlFor="refund-note-input"
                     className="block text-xs font-semibold text-[#252B28] mb-1"
                   >
-                    Ghi chú hoàn tiền (tùy chọn)
+                    Ghi chú hoàn tiền (không bắt buộc)
                   </label>
                   <input
                     id="refund-note-input"
@@ -379,7 +379,7 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
                 </div>
 
                 <p className="text-[11px] text-[#7D4141] leading-relaxed">
-                  Lưu ý: Nhân viên thực hiện hoàn tiền mặt hoặc chuyển khoản bên ngoài hệ thống trước khi ghi nhận. Giao dịch gốc không bị xóa để đảm bảo đối soát.
+                  Lưu ý: Hoàn tiền cho khách trực tiếp trước khi bấm xác nhận. Hóa đơn gốc vẫn được giữ lại để đối chiếu.
                 </p>
               </div>
             )}
