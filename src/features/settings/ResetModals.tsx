@@ -358,66 +358,52 @@ export function SystemResetModal({
       maxWidthClass="sm:max-w-xl"
       preventBackdropClose={submitting}
     >
-      {/* STEP 1: RED HIGH-VISIBILITY WARNING */}
+      {/* STEP 1: CLEAN HIGH-VISIBILITY WARNING */}
       {step === 1 && (
         <div className="space-y-4">
           <div
             role="alert"
-            className="rounded-xl border-2 border-[#D98282] bg-[#FDF1F1] p-4 text-[#7D1A1A] space-y-2"
+            className="rounded-xl border border-[#E5B8B8] bg-[#FDF2F2] p-4 text-[#7D1A1A] flex items-start gap-2.5"
           >
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="h-5 w-5 text-[#B82525] shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-[#7D1A1A]">
-                  Cảnh báo nghiêm trọng — Thao tác này không thể hoàn tác trực tiếp
-                </p>
-                <p className="text-xs leading-relaxed">
-                  Reset dữ liệu sẽ xóa sạch dữ liệu kinh doanh hiện tại. Chỉ thực hiện khi bạn cần dọn sạch dữ liệu thử nghiệm hoặc bắt đầu lại từ đầu.
-                </p>
-              </div>
+            <ShieldAlert className="h-5 w-5 text-[#B82525] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-[#7D1A1A]">
+                Dữ liệu đã xóa không thể tự khôi phục trực tiếp
+              </p>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#6E2323]">
+                Hệ thống sẽ tự tạo bản sao lưu trước khi xóa. Nếu sao lưu bị lỗi, dữ liệu vẫn còn nguyên.
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-[#ECCACA] bg-[#FFF8F8] p-3.5 space-y-1.5">
-              <p className="font-semibold text-[#9B2020]">Dữ liệu sẽ bị xóa sạch</p>
-              <ul className="list-disc pl-4 space-y-1 text-[#5E2A2A]">
-                <li>Toàn bộ lượt ngồi thẻ, giao dịch, hoàn tiền, phiếu QR</li>
-                <li>Danh mục nguyên liệu, phiếu nhập, xuất và kiểm kê kho</li>
-                <li>Lịch sử chấm công, bảng lương và tài khoản nhân viên</li>
-                <li>Bộ đếm mã phiếu trong ngày (đặt lại từ số 001)</li>
-              </ul>
+          <dl className="space-y-3 text-sm leading-relaxed px-1">
+            <div>
+              <dt className="font-semibold text-[#9B2020] mb-1">Sẽ xóa sạch</dt>
+              <dd className="text-[#3F4843]">
+                Lượt ngồi thẻ, doanh thu, hoàn tiền, phiếu QR, kho nguyên liệu, chấm công, bảng lương và tài khoản nhân viên.
+              </dd>
             </div>
-
-            <div className="rounded-xl border border-[#CBE0D1] bg-[#F3F8F4] p-3.5 space-y-1.5">
-              <p className="font-semibold text-[#1F4A35]">Dữ liệu được giữ nguyên</p>
-              <ul className="list-disc pl-4 space-y-1 text-[#2E523F]">
-                <li>Tài khoản Chủ quán hiện tại</li>
-                <li>20 thẻ bàn (Thẻ 01 – Thẻ 20)</li>
-                <li>Bảng giá 3 gói (1 tiếng, 2 tiếng, 3 tiếng)</li>
-                <li>Thông tin quán và mã QR chấm công</li>
-                <li>Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu</li>
-              </ul>
+            <div className="pt-2 border-t border-[#ECEEE9]">
+              <dt className="font-semibold text-[#1F4A35] mb-1">Được giữ nguyên</dt>
+              <dd className="text-[#3F4843]">
+                Tài khoản Chủ quán, 20 thẻ bàn, 3 gói giá, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
+              </dd>
             </div>
-          </div>
+          </dl>
 
-          <div className="rounded-lg border border-[#E4E6E1] bg-[#F7F7F4] px-3.5 py-2.5 text-xs text-[#4A544E] leading-relaxed">
-            <strong>Sao lưu bắt buộc:</strong> Hệ thống sẽ tự tạo và kiểm tra toàn vẹn bản sao lưu trước khi xóa. Nếu sao lưu bị lỗi, thao tác Reset sẽ tự hủy và dữ liệu vẫn còn nguyên.
-          </div>
-
-          <label className="flex items-start gap-2.5 rounded-lg border border-[#E4E6E1] bg-white px-3.5 py-3 text-xs text-[#1E2521] cursor-pointer select-none">
+          <label className="flex items-start gap-2.5 rounded-lg border border-[#E4E6E1] bg-[#FAF9F6] px-3.5 py-3 text-sm text-[#1E2521] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={ackChecked}
               onChange={(e) => setAckChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#B82525] shrink-0"
+              className="mt-1 h-4 w-4 accent-[#B82525] shrink-0"
             />
             <span>
-              Tôi đã đọc kỹ cảnh báo, hiểu rõ dữ liệu nào bị xóa và xác nhận muốn tiếp tục.
+              Tôi đã đọc kỹ và đồng ý xóa toàn bộ dữ liệu cũ.
             </span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="secondary" onClick={onClose}>
               Hủy
             </Button>
@@ -430,7 +416,7 @@ export function SystemResetModal({
                 setStep(2);
               }}
             >
-              Tiếp tục bước 2
+              Tiếp tục
             </Button>
           </div>
         </div>

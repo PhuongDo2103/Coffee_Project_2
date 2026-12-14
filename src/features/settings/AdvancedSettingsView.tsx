@@ -8,7 +8,6 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
-  ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/StaffAuthGate';
@@ -18,20 +17,23 @@ import {
 } from '@/lib/data/resetRepository';
 import { formatDateTimeHCM } from '@/lib/time';
 import { Button } from '@/components/ui/Button';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { ResetKeySetupModal, SystemResetModal } from './ResetModals';
 
 const AUDIT_ACTION_LABELS: Record<SystemResetAuditLog['action'], string> = {
-  configure_reset_key: 'Thiết lập Reset Key',
-  rotate_reset_key: 'Đổi Reset Key',
-  verify_key_failed: 'Nhập sai Reset Key',
-  verify_key_locked: 'Tạm khóa xác thực',
-  verify_key_success: 'Xác thực Reset Key',
+  configure_reset_key: 'Tạo mã bảo mật',
+  rotate_reset_key: 'Đổi mã bảo mật',
+  verify_key_failed: 'Nhập sai mã bảo mật',
+  verify_key_locked: 'Tạm khóa do nhập sai nhiều lần',
+  verify_key_success: 'Xác thực mã bảo mật',
   backup_created: 'Tạo bản sao lưu',
   backup_failed: 'Sao lưu thất bại',
-  reset_duplicate_blocked: 'Chặn yêu cầu trùng lặp',
-  reset_executed: 'Đã Reset dữ liệu',
-  reset_failed: 'Reset thất bại',
+  reset_duplicate_blocked: 'Chặn thao tác trùng lặp',
+  reset_executed: 'Đã xóa dữ liệu hệ thống',
+  reset_failed: 'Xóa dữ liệu thất bại',
 };
+
+type HistoryTab = 'backups' | 'logs';
 
 function formatByteSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -45,6 +47,7 @@ export function AdvancedSettingsView() {
 
   const [keyModalOpen, setKeyModalOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('backups');
 
   const statusQuery = useQuery({
     queryKey: ['settings', 'reset', 'status'],
@@ -62,8 +65,8 @@ export function AdvancedSettingsView() {
         <h1 className="text-lg font-semibold text-[#1E2521]">
           Chức năng dành riêng cho Chủ quán
         </h1>
-        <p className="text-sm text-[#5A645E]">
-          Tài khoản nhân viên không có quyền truy cập Cài đặt nâng cao và Reset dữ liệu hệ thống.
+        <p className="text-sm text-[#4A544E]">
+          Tài khoản nhân viên không có quyền truy cập Cài đặt nâng cao.
         </p>
         <div className="pt-2">
           <Link
@@ -84,20 +87,20 @@ export function AdvancedSettingsView() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
           Cài đặt nâng cao
         </h1>
         <p className="mt-1 text-sm text-[#4A544E]">
-          Quản lý khóa bảo mật Reset dữ liệu, bản sao lưu an toàn và nhật ký hệ thống (chỉ dành cho Chủ quán).
+          Quản lý mã bảo mật, xóa dữ liệu cũ khi cần làm mới quán và tải bản sao lưu.
         </p>
       </div>
 
       {statusQuery.isLoading ? (
         <div className="space-y-4">
-          <div className="h-36 rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
-          <div className="h-44 rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
+          <div className="h-52 rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
+          <div className="h-40 rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
         </div>
       ) : statusQuery.isError || !data ? (
         <div
@@ -105,12 +108,12 @@ export function AdvancedSettingsView() {
           className="rounded-xl border border-[#E5B8B8] bg-white p-5 space-y-3"
         >
           <p className="text-sm font-semibold text-[#9B2020]">
-            Không thể tải trạng thái Cài đặt nâng cao
+            Không thể tải trang Cài đặt nâng cao
           </p>
-          <p className="text-xs text-[#5A645E] leading-relaxed">
+          <p className="text-sm text-[#4A544E] leading-relaxed">
             {statusQuery.error instanceof Error
               ? statusQuery.error.message
-              : 'Vui lòng kiểm tra kết nối và đảm bảo đã chạy migration 202612140004_safe_system_reset.sql trên Supabase.'}
+              : 'Hệ thống đang gặp sự cố tạm thời. Vui lòng bấm Thử lại.'}
           </p>
           <Button
             type="button"
@@ -124,33 +127,33 @@ export function AdvancedSettingsView() {
         </div>
       ) : (
         <>
-          {/* 1. RESET KEY MANAGEMENT */}
-          <section className="rounded-xl border border-[#DCDCD3] bg-white p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
+          {/* 1. UNIFIED SETTINGS CARD: RESET KEY + RESET DATA (clean 2-row layout, zero nested boxes) */}
+          <section className="rounded-xl border border-[#DCDCD3] bg-white divide-y divide-[#ECEEE9]">
+            {/* Row 1: Secret Reset Key */}
+            <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className="text-base font-semibold text-[#1E2521]">
-                    Khóa bảo mật Reset (Reset Key)
+                    Mã bảo mật xóa dữ liệu (Reset Key)
                   </h2>
                   {data.configured ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#315C48]" aria-hidden="true" />
-                      Đã thiết lập
+                      Đã tạo
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-[#FEF4DF] px-2 py-0.5 text-xs font-medium text-[#944D08]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#D99A42]" aria-hidden="true" />
-                      Chưa thiết lập
+                      Chưa tạo
                     </span>
                   )}
                 </div>
-                <p className="text-xs sm:text-sm text-[#5A645E] leading-relaxed">
-                  Reset Key là mã bí mật riêng chỉ Chủ quán giữ, bắt buộc khác với mật khẩu đăng nhập. Mã được lưu dạng băm bảo mật ở máy chủ và không thể xem lại.
+                <p className="text-sm text-[#4A544E] leading-relaxed">
+                  Mã bí mật riêng của Chủ quán (khác mật khẩu đăng nhập), dùng để xác nhận khi xóa dữ liệu.
                 </p>
                 {data.configured && data.configured_at && (
-                  <p className="text-xs text-[#4A544E] tabular-nums pt-0.5">
-                    Cập nhật gần nhất: <strong>{formatDateTimeHCM(data.configured_at)}</strong>
-                    {data.configured_by_name ? ` bởi ${data.configured_by_name}` : ''}.
+                  <p className="text-xs text-[#626B66] tabular-nums">
+                    Cập nhật gần nhất: {formatDateTimeHCM(data.configured_at)}
                   </p>
                 )}
               </div>
@@ -161,151 +164,146 @@ export function AdvancedSettingsView() {
                 size="sm"
                 leftIcon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
                 onClick={() => setKeyModalOpen(true)}
-                className="shrink-0"
+                className="shrink-0 self-start sm:self-center"
               >
-                {data.configured ? 'Đổi Reset Key' : 'Thiết lập Reset Key'}
+                {data.configured ? 'Đổi mã bảo mật' : 'Tạo mã bảo mật'}
               </Button>
             </div>
-          </section>
 
-          {/* 2. DANGER ZONE: SAFE SYSTEM RESET */}
-          <section className="rounded-xl border border-[#E5BEBE] bg-white overflow-hidden">
-            <div className="bg-[#FDF4F4] border-b border-[#F0D4D4] px-5 py-3.5 flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-[#B82525] shrink-0" aria-hidden="true" />
-              <h2 className="text-sm font-bold text-[#8E1D1D]">
-                Vùng nguy hiểm — Xóa toàn bộ dữ liệu nghiệp vụ (Reset Data)
-              </h2>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <p className="text-xs sm:text-sm text-[#4A544E] leading-relaxed">
-                Chức năng này xóa toàn bộ dữ liệu phát sinh (lượt thẻ, doanh thu, kho, chấm công, bảng lương, nhân viên) để đưa quán về trạng thái sạch ban đầu. Hệ thống <strong>luôn tự sao lưu và kiểm tra toàn vẹn</strong> trước khi xóa.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="rounded-lg border border-[#EFE5E5] bg-[#FAF7F7] p-3.5 space-y-1">
-                  <p className="font-semibold text-[#8E1D1D]">Sẽ xóa</p>
-                  <p className="text-[#5A645E] leading-relaxed">
-                    Lượt sử dụng thẻ, giao dịch, hoàn tiền, phiếu QR, nguyên liệu, phiếu nhập/xuất/kiểm kê, chấm công, bảng lương và tài khoản nhân viên.
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#DDE8E0] bg-[#F5F9F6] p-3.5 space-y-1">
-                  <p className="font-semibold text-[#224A37]">Được giữ lại</p>
-                  <p className="text-[#4A544E] leading-relaxed">
-                    Tài khoản Chủ quán, 20 thẻ bàn, bảng giá 3 gói, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
-                  </p>
-                </div>
+            {/* Row 2: Reset Business Data */}
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-[#9B2020]">
+                  Xóa dữ liệu cũ để bắt đầu lại
+                </h2>
+                <p className="text-sm text-[#4A544E] leading-relaxed">
+                  Đưa quán về trạng thái sạch ban đầu. Hệ thống luôn tự lưu bản sao lưu trước khi xóa.
+                </p>
               </div>
 
-              {!data.configured && (
-                <div className="rounded-lg border border-[#EED29E] bg-[#FEF7E8] px-3.5 py-2.5 text-xs text-[#8A4A08]">
-                  Bạn cần <strong>Thiết lập Reset Key</strong> ở mục phía trên trước khi có thể mở chức năng Reset dữ liệu.
+              <dl className="space-y-2.5 text-sm leading-relaxed border-l-2 border-[#E5E8E5] pl-4">
+                <div>
+                  <dt className="inline font-semibold text-[#9B2020]">Sẽ xóa: </dt>
+                  <dd className="inline text-[#3F4843]">
+                    Lượt thẻ, doanh thu, hoàn tiền, phiếu QR, kho nguyên liệu, chấm công, bảng lương và tài khoản nhân viên.
+                  </dd>
                 </div>
+                <div>
+                  <dt className="inline font-semibold text-[#224A37]">Giữ nguyên: </dt>
+                  <dd className="inline text-[#3F4843]">
+                    Tài khoản Chủ quán, 20 thẻ bàn, 3 gói giá, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
+                  </dd>
+                </div>
+              </dl>
+
+              {!data.configured && (
+                <p className="text-sm text-[#8A4A08] bg-[#FEF7E8] border border-[#EED29E] rounded-lg px-3.5 py-2.5">
+                  Vui lòng bấm <strong>Tạo mã bảo mật</strong> ở mục phía trên trước khi dùng chức năng này.
+                </p>
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                <div className="text-xs text-[#5A645E] tabular-nums">
+                <span className="text-xs sm:text-sm text-[#626B66] tabular-nums">
                   {data.last_reset_at
-                    ? `Lần Reset gần nhất: ${formatDateTimeHCM(data.last_reset_at)}`
-                    : 'Chưa từng thực hiện Reset dữ liệu.'}
-                </div>
+                    ? `Lần xóa gần nhất: ${formatDateTimeHCM(data.last_reset_at)}`
+                    : 'Chưa từng xóa dữ liệu.'}
+                </span>
                 <Button
                   type="button"
                   variant="danger"
                   disabled={!data.configured}
                   leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                   onClick={() => setResetModalOpen(true)}
-                  className="shrink-0"
+                  className="shrink-0 self-start sm:self-auto"
                 >
-                  Reset dữ liệu hệ thống
+                  Xóa toàn bộ dữ liệu
                 </Button>
               </div>
             </div>
           </section>
 
-          {/* 3. VERIFIED BACKUPS */}
+          {/* 2. BACKUPS & HISTORY (Tabbed single container — calm and scannable) */}
           <section className="rounded-xl border border-[#DCDCD3] bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#ECEEE9] bg-[#F7F7F4] flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#1E2521]">
-                Bản sao lưu trước khi Reset ({data.backups.length})
-              </h2>
+            <div className="px-5 py-3.5 border-b border-[#ECEEE9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <SegmentedTabs
+                layoutId="settings-history-tabs"
+                ariaLabel="Xem bản sao lưu và lịch sử"
+                surface="muted"
+                value={historyTab}
+                onChange={setHistoryTab}
+                options={[
+                  { id: 'backups', label: `Bản sao lưu (${data.backups.length})` },
+                  { id: 'logs', label: `Lịch sử thao tác (${data.audit_logs.length})` },
+                ]}
+              />
             </div>
 
-            {data.backups.length === 0 ? (
-              <div className="px-5 py-8 text-center text-xs sm:text-sm text-[#5A645E]">
-                Chưa có bản sao lưu Reset nào. Khi thực hiện Reset, hệ thống sẽ tự động lưu bản sao lưu tại đây.
-              </div>
-            ) : (
-              <div className="divide-y divide-[#F0EFEA]">
-                {data.backups.map((b) => (
-                  <div
-                    key={b.id}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs tabular-nums"
-                  >
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-[#1E2521]">
-                          {b.backup_code}
-                        </span>
-                        {b.verified && b.status === 'verified' ? (
-                          <span className="rounded-md bg-[#E7F1EA] px-2 py-0.5 text-[11px] font-medium text-[#224A37]">
-                            Đã xác minh
+            {historyTab === 'backups' ? (
+              data.backups.length === 0 ? (
+                <div className="px-5 py-9 text-center text-sm text-[#5A645E]">
+                  Chưa có bản sao lưu nào. Khi xóa dữ liệu, bản sao lưu tự động sẽ lưu tại đây.
+                </div>
+              ) : (
+                <div className="divide-y divide-[#F0EFEA]">
+                  {data.backups.map((b) => (
+                    <div
+                      key={b.id}
+                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 tabular-nums"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-sm font-semibold text-[#1E2521]">
+                            {b.backup_code}
                           </span>
-                        ) : (
-                          <span className="rounded-md bg-[#FDF0F0] px-2 py-0.5 text-[11px] font-medium text-[#B02A2A]">
-                            Lỗi sao lưu
-                          </span>
-                        )}
+                          {b.verified && b.status === 'verified' ? (
+                            <span className="rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37]">
+                              Hợp lệ
+                            </span>
+                          ) : (
+                            <span className="rounded-md bg-[#FDF0F0] px-2 py-0.5 text-xs font-medium text-[#B02A2A]">
+                              Lỗi sao lưu
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#5A645E]">
+                          {formatDateTimeHCM(b.created_at)} · {b.total_rows} bản ghi ({formatByteSize(b.byte_size)})
+                        </p>
                       </div>
-                      <p className="text-[#5A645E]">
-                        {formatDateTimeHCM(b.created_at)} — {b.created_by_name} — {b.total_rows} bản ghi ({formatByteSize(b.byte_size)})
-                      </p>
+
+                      {b.verified && b.status === 'verified' && (
+                        <a
+                          href={resetRepository.getBackupDownloadUrl(b.id)}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-[#D4D9D3] bg-white px-3.5 text-xs sm:text-sm font-medium text-[#244736] hover:bg-[#E9F0EA] shrink-0 self-start sm:self-center"
+                        >
+                          <Download className="h-4 w-4" aria-hidden="true" />
+                          Tải về
+                        </a>
+                      )}
                     </div>
-
-                    {b.verified && b.status === 'verified' && (
-                      <a
-                        href={resetRepository.getBackupDownloadUrl(b.id)}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#D4D9D3] bg-white px-3 text-xs font-medium text-[#244736] hover:bg-[#E9F0EA] shrink-0"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Tải bản sao lưu
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* 4. RESET AUDIT LOGS */}
-          <section className="rounded-xl border border-[#DCDCD3] bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#ECEEE9] bg-[#F7F7F4]">
-              <h2 className="text-sm font-semibold text-[#1E2521]">
-                Nhật ký bảo mật Reset ({data.audit_logs.length})
-              </h2>
-            </div>
-
-            {data.audit_logs.length === 0 ? (
-              <div className="px-5 py-8 text-center text-xs sm:text-sm text-[#5A645E]">
-                Chưa có hoạt động nào được ghi nhận.
+                  ))}
+                </div>
+              )
+            ) : data.audit_logs.length === 0 ? (
+              <div className="px-5 py-9 text-center text-sm text-[#5A645E]">
+                Chưa có thao tác nào được ghi nhận.
               </div>
             ) : (
               <div className="divide-y divide-[#F0EFEA]">
                 {data.audit_logs.map((log) => (
                   <div
                     key={log.id}
-                    className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs tabular-nums"
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-sm tabular-nums"
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-[#1E2521]">
+                        <span className="font-medium text-[#1E2521]">
                           {AUDIT_ACTION_LABELS[log.action] ?? log.action}
                         </span>
                         <span
                           className={
                             log.status === 'success'
-                              ? 'rounded-md bg-[#E7F1EA] px-1.5 py-0.5 text-[11px] font-medium text-[#224A37]'
-                              : 'rounded-md bg-[#FDF0F0] px-1.5 py-0.5 text-[11px] font-medium text-[#B02A2A]'
+                              ? 'rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37]'
+                              : 'rounded-md bg-[#FDF0F0] px-2 py-0.5 text-xs font-medium text-[#B02A2A]'
                           }
                         >
                           {log.status === 'success'
@@ -314,17 +312,11 @@ export function AdvancedSettingsView() {
                               ? 'Bị từ chối'
                               : 'Thất bại'}
                         </span>
-                        {log.backup_code && (
-                          <span className="font-mono text-[11px] text-[#4A544E]">
-                            {log.backup_code}
-                          </span>
-                        )}
                       </div>
-                      <p className="text-[#5A645E]">{log.detail}</p>
+                      <p className="text-xs sm:text-sm text-[#5A645E]">{log.detail}</p>
                     </div>
-                    <div className="text-[11px] text-[#5A645E] sm:text-right shrink-0">
-                      <div className="font-medium text-[#3C4540]">{log.actor_name}</div>
-                      <div>{formatDateTimeHCM(log.created_at)}</div>
+                    <div className="text-xs text-[#626B66] sm:text-right shrink-0">
+                      {formatDateTimeHCM(log.created_at)}
                     </div>
                   </div>
                 ))}
