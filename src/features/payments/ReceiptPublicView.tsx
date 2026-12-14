@@ -1,35 +1,85 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
-import { Coffee, Download, FileCheck2, ShieldAlert } from 'lucide-react';
+import { AlertCircle, Coffee, Download, FileCheck2, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { Receipt } from '@/types/database';
 import { dataRepository } from '@/lib/data/repository';
+import { AppHttpError, deduplicateErrorCopy, normalizeClientError } from '@/lib/net/fetchClient';
 import { formatVND } from '@/lib/money';
 import { formatDateTimeHCM } from '@/lib/time';
 import { PAYMENT_METHOD_LABELS } from '@/lib/schemas';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
+type ReceiptLoadState =
+  | { status: 'loading' }
+  | { status: 'not_found' }
+  | { status: 'network_error'; message: string }
+  | { status: 'server_error'; message: string }
+  | { status: 'ready'; receipt: Receipt };
+
 export function ReceiptPublicView({ token }: { token: string }) {
-  const [receipt, setReceipt] = useState<Receipt | null | undefined>(undefined);
+  const [state, setState] = useState<ReceiptLoadState>({ status: 'loading' });
+  const [retrying, setRetrying] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
+  const loadReceipt = useCallback(async () => {
+    try {
+      const found = await dataRepository.getReceiptByToken(token);
+      if (!found) {
+        setState({ status: 'not_found' });
+      } else {
+        setState({ status: 'ready', receipt: found });
+      }
+    } catch (err) {
+      if (err instanceof AppHttpError && (err.isNetworkError || err.isTimeout)) {
+        setState({
+          status: 'network_error',
+          message: err.message,
+        });
+      } else {
+        setState({
+          status: 'server_error',
+          message: normalizeClientError(
+            err,
+            'Hệ thống đang gặp sự cố tạm thời khi tải phiếu. Vui lòng thử lại sau vài giây.'
+          ),
+        });
+      }
+    }
+  }, [token]);
+
   useEffect(() => {
     let active = true;
+    setState({ status: 'loading' });
     void dataRepository
       .getReceiptByToken(token)
       .then((found) => {
-        if (active) setReceipt(found);
+        if (!active) return;
+        setState(found ? { status: 'ready', receipt: found } : { status: 'not_found' });
       })
-      .catch(() => {
-        if (active) setReceipt(null);
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof AppHttpError && (err.isNetworkError || err.isTimeout)) {
+          setState({ status: 'network_error', message: err.message });
+        } else {
+          setState({
+            status: 'server_error',
+            message: normalizeClientError(
+              err,
+              'Hệ thống đang gặp sự cố tạm thời khi tải phiếu. Vui lòng thử lại sau vài giây.'
+            ),
+          });
+        }
       });
     return () => {
       active = false;
     };
   }, [token]);
+
+  const receipt = state.status === 'ready' ? state.receipt : null;
 
   const handleDownloadPng = async () => {
     if (!cardRef.current || !receipt) return;
@@ -52,7 +102,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
     }
   };
 
-  if (receipt === undefined) {
+  if (state.status === 'loading') {
     return (
       <div className="min-h-screen bg-[#F5F4EF] flex items-center justify-center p-4">
         <div className="text-sm text-[#5A645E]">Đang tải phiếu xác nhận thanh toán…</div>
@@ -60,7 +110,50 @@ export function ReceiptPublicView({ token }: { token: string }) {
     );
   }
 
-  if (!receipt) {
+  if (state.status === 'network_error' || state.status === 'server_error') {
+    const isNet = state.status === 'network_error';
+    const heading = isNet ? 'Không thể kết nối mạng' : 'Chưa thể tải phiếu thanh toán';
+    const bodyText = deduplicateErrorCopy(heading, state.message);
+    return (
+      <div className="min-h-screen bg-[#F5F4EF] flex items-center justify-center p-4">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-xl bg-white border border-[#E8C5C5] p-6 text-center space-y-3"
+        >
+          <div className="mx-auto h-11 w-11 rounded-full bg-[#FDF0F0] text-[#B83232] flex items-center justify-center">
+            {isNet ? (
+              <WifiOff className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+            )}
+          </div>
+          <h1 className="font-display text-xl font-semibold text-[#1E2521]">
+            {heading}
+          </h1>
+          <p className="text-sm text-[#5A645E] leading-relaxed">
+            {bodyText}
+          </p>
+          <div className="pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={retrying}
+              leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => {
+                setRetrying(true);
+                void loadReceipt().finally(() => setRetrying(false));
+              }}
+            >
+              {retrying ? 'Đang tải lại…' : 'Thử lại'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.status === 'not_found' || !receipt) {
     return (
       <div className="min-h-screen bg-[#F5F4EF] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-xl bg-white border border-[#E4E6E1] p-6 text-center">
@@ -71,7 +164,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
             Không tìm thấy phiếu thanh toán
           </h1>
           <p className="mt-1.5 text-sm text-[#5A645E] leading-relaxed">
-            Đường dẫn phiếu không hợp lệ hoặc chưa tồn tại trên thiết bị này. Vui lòng yêu cầu nhân viên quầy mở lại mã QR chính xác.
+            Đường dẫn phiếu không tồn tại hoặc mã QR không hợp lệ. Vui lòng yêu cầu nhân viên quầy mở lại mã QR chính xác.
           </p>
         </div>
       </div>

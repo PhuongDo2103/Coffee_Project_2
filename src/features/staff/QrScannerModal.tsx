@@ -45,6 +45,7 @@ export function QrScannerModal({
     'starting' | 'active' | 'error'
   >('starting');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -165,6 +166,7 @@ export function QrScannerModal({
       stopCamera();
       return;
     }
+    setUploadError(null);
     void startCamera();
     return () => {
       stopCamera();
@@ -174,26 +176,53 @@ export function QrScannerModal({
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setErrorMsg(null);
+    setUploadError(null);
+
+    if (file.type && !file.type.startsWith('image/')) {
+      setUploadError(
+        'Tệp vừa chọn không phải là hình ảnh. Vui lòng chọn ảnh chụp mã QR (JPG, PNG).'
+      );
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadError('Không thể đọc tệp ảnh này. Vui lòng thử chọn ảnh khác.');
+    };
     reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
+      if (typeof reader.result !== 'string') {
+        setUploadError('Không thể đọc dữ liệu ảnh. Vui lòng thử chọn ảnh khác.');
+        return;
+      }
       const img = new Image();
+      img.onerror = () => {
+        setUploadError(
+          'Ảnh bị lỗi hoặc không đúng định dạng hình ảnh hợp lệ. Vui lòng chụp lại mã QR.'
+        );
+      };
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imgData.data, imgData.width, imgData.height);
-        if (code && code.data) {
-          handleSuccess(code.data);
-        } else {
-          setErrorMsg(
-            'Không nhận diện được mã QR trong ảnh này. Vui lòng chụp rõ hơn hoặc đưa sát mã QR.'
-          );
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setUploadError('Trình duyệt không hỗ trợ xử lý ảnh này.');
+            return;
+          }
+          ctx.drawImage(img, 0, 0);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imgData.data, imgData.width, imgData.height);
+          if (code && code.data) {
+            handleSuccess(code.data);
+          } else {
+            setUploadError(
+              'Không nhận diện được mã QR trong ảnh này. Vui lòng chụp rõ hơn hoặc đưa sát mã QR.'
+            );
+          }
+        } catch {
+          setUploadError('Không thể quét mã QR từ ảnh này. Vui lòng thử ảnh khác.');
         }
       };
       img.src = reader.result;
@@ -268,12 +297,12 @@ export function QrScannerModal({
           )}
         </div>
 
-        {errorMsg && cameraState === 'active' && (
+        {uploadError && (
           <div
             role="alert"
             className="rounded-xl border border-[#E5B8B8] bg-[#FDF2F2] px-3.5 py-2.5 text-xs text-[#A82A2A]"
           >
-            {errorMsg}
+            {uploadError}
           </div>
         )}
 

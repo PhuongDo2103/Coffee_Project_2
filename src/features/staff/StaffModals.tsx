@@ -26,15 +26,17 @@ import {
 } from '@/lib/time';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
+import { VietnameseMonthPicker } from '@/components/ui/VietnameseMonthPicker';
 import { useToast } from '@/components/ui/ToastProvider';
+import { normalizeClientError } from '@/lib/net/fetchClient';
 
 function extractError(err: unknown): string {
   if (err && typeof err === 'object' && 'issues' in err) {
     const issues = (err as { issues?: Array<{ message?: string }> }).issues;
     if (issues && issues[0]?.message) return issues[0].message;
   }
-  if (err instanceof Error) return err.message;
-  return 'Đã xảy ra lỗi, vui lòng thử lại.';
+  return normalizeClientError(err, 'Đã xảy ra lỗi, vui lòng thử lại.');
 }
 
 function formatMonthLabel(ym: string): string {
@@ -76,6 +78,7 @@ export function EmployeeFormModal({
   const [employmentStatus, setEmploymentStatus] =
     useState<EmploymentStatus>('active');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,6 +86,7 @@ export function EmployeeFormModal({
     setError(null);
     setPassword('');
     setShowPassword(false);
+    setSubmitting(false);
     if (editing) {
       setUsername(editing.username);
       setFullName(editing.full_name);
@@ -105,7 +109,9 @@ export function EmployeeFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     void actor;
+    if (submitting) return;
     setError(null);
+    setSubmitting(true);
     try {
       const rateNum = Math.round(Number(hourlyRate) || 0);
       if (editing) {
@@ -143,6 +149,8 @@ export function EmployeeFormModal({
       onClose();
     } catch (err) {
       setError(extractError(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -157,6 +165,7 @@ export function EmployeeFormModal({
           : 'Mỗi nhân viên dùng một tài khoản riêng để chấm công và thao tác kho.'
       }
       maxWidthClass="max-w-lg"
+      preventBackdropClose={submitting}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {!editing && (
@@ -314,10 +323,10 @@ export function EmployeeFormModal({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Hủy
           </Button>
-          <Button type="submit">
+          <Button type="submit" loading={submitting}>
             {editing ? 'Lưu thay đổi' : 'Tạo tài khoản'}
           </Button>
         </div>
@@ -342,9 +351,15 @@ export function ShopQrModal({
   const { showToast } = useToast();
   const [qr, setQr] = useState<ShopQrToken | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [loadingQr, setLoadingQr] = useState(false);
+  const [rotating, setRotating] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadQr = async (forceRotate = false) => {
     void actor;
+    setLoadError(null);
+    if (forceRotate) setRotating(true);
+    else setLoadingQr(true);
     try {
       const next = forceRotate
         ? await operationsRepository.rotateShopQr()
@@ -358,11 +373,20 @@ export function ShopQrModal({
         });
       }
     } catch (err) {
-      showToast({
-        kind: 'error',
-        title: 'Không thể tải mã QR',
-        description: extractError(err),
-      });
+      const msg = extractError(err);
+      setLoadError(msg);
+      // When modal has no QR yet, ErrorStateCard is already displayed inline inside the dialog —
+      // avoid firing a duplicate top-right error Toast at the same time.
+      if (forceRotate || qr) {
+        showToast({
+          kind: 'error',
+          title: forceRotate ? 'Không thể tạo mã QR mới' : 'Không thể tải mã QR',
+          description: msg,
+        });
+      }
+    } finally {
+      setLoadingQr(false);
+      setRotating(false);
     }
   };
 
@@ -477,7 +501,26 @@ export function ShopQrModal({
       subtitle="Nhân viên đăng nhập tài khoản cá nhân và quét mã này để chấm công vào ca hoặc ra ca."
       maxWidthClass="max-w-md"
     >
-      {qr && (
+      {loadingQr && !qr ? (
+        <div className="py-12 text-center text-sm text-[#5A645E]">
+          Đang tải mã QR chấm công…
+        </div>
+      ) : loadError && !qr ? (
+        <div className="space-y-4">
+          <ErrorStateCard
+            compact
+            title="Không thể tải mã QR chấm công"
+            message={loadError}
+            retrying={loadingQr}
+            onRetry={() => void loadQr(false)}
+          />
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      ) : qr ? (
         <div className="space-y-4">
           <div className="flex flex-col items-center rounded-2xl border border-[#E5E8E5] bg-[#FAF9F6] p-5">
             {qrDataUrl ? (
@@ -529,19 +572,20 @@ export function ShopQrModal({
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => loadQr(true)}
+                  loading={rotating}
+                  onClick={() => void loadQr(true)}
                 >
                   <RefreshCw className="h-4 w-4" />
                   Tạo mã mới
                 </Button>
               )}
             </div>
-            <Button type="button" onClick={onClose}>
+            <Button type="button" onClick={onClose} disabled={rotating}>
               Đóng
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
     </Modal>
   );
 }
@@ -568,11 +612,13 @@ export function ResolveAttendanceModal({
   const [checkInTime, setCheckInTime] = useState('08:00');
   const [checkOutTime, setCheckOutTime] = useState('16:00');
   const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open || !record) return;
     setError(null);
+    setSubmitting(false);
     setWorkDate(record.work_date);
     setCheckInTime(record.check_in_at ? formatTimeHCM(record.check_in_at) : '08:00');
     setCheckOutTime(record.check_out_at ? formatTimeHCM(record.check_out_at) : '16:00');
@@ -584,7 +630,9 @@ export function ResolveAttendanceModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     void actor;
+    if (submitting) return;
     setError(null);
+    setSubmitting(true);
     try {
       const checkInIso = `${workDate}T${checkInTime}:00+07:00`;
       const checkOutIso = `${workDate}T${checkOutTime}:00+07:00`;
@@ -603,6 +651,8 @@ export function ResolveAttendanceModal({
       onClose();
     } catch (err) {
       setError(extractError(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -613,6 +663,7 @@ export function ResolveAttendanceModal({
       title="Xác nhận ca thiếu dữ liệu"
       subtitle={`${record.employee_name} (${record.employee_code}), ngày ${formatDateHCM(record.work_date)}.`}
       maxWidthClass="max-w-md"
+      preventBackdropClose={submitting}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="rounded-xl border border-[#EBD5A7] bg-[#FFF9ED] px-3.5 py-2.5 text-xs text-[#7D4B0A] space-y-1">
@@ -693,10 +744,12 @@ export function ResolveAttendanceModal({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Hủy
           </Button>
-          <Button type="submit">Xác nhận giờ công</Button>
+          <Button type="submit" loading={submitting}>
+            Xác nhận giờ công
+          </Button>
         </div>
       </form>
     </Modal>
@@ -728,11 +781,13 @@ export function PayrollActionModal({
   const todayKey = getHCMDateKey(serverClock.nowDate());
   const [paidDate, setPaidDate] = useState(todayKey);
   const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setSubmitting(false);
     setNote('');
     setPaidDate(todayKey);
   }, [open, record, mode, todayKey]);
@@ -749,7 +804,9 @@ export function PayrollActionModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     void actor;
+    if (submitting) return;
     setError(null);
+    setSubmitting(true);
     try {
       if (mode === 'confirm') {
         await operationsRepository.confirmPayroll(
@@ -790,6 +847,8 @@ export function PayrollActionModal({
       onClose();
     } catch (err) {
       setError(extractError(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -800,6 +859,7 @@ export function PayrollActionModal({
       title={title}
       subtitle={`${record.employee_name} (${record.employee_code}), ${formatMonthLabel(record.period_month)}.`}
       maxWidthClass="max-w-md"
+      preventBackdropClose={submitting}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="rounded-xl border border-[#E5E8E5] bg-[#FAF9F6] p-3.5 text-sm space-y-1.5">
@@ -877,10 +937,10 @@ export function PayrollActionModal({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Hủy
           </Button>
-          <Button type="submit">
+          <Button type="submit" loading={submitting}>
             {mode === 'confirm'
               ? 'Chốt bảng lương'
               : mode === 'pay'
@@ -963,11 +1023,12 @@ export function ExportStaffExcelModal({
           <label className="block text-xs font-medium text-[#4A534E] mb-1">
             Tháng báo cáo
           </label>
-          <input
-            type="month"
+          <VietnameseMonthPicker
             value={periodMonth}
-            onChange={(e) => setPeriodMonth(e.target.value)}
-            className={`${INPUT_CLASS} tabular-nums`}
+            onChange={setPeriodMonth}
+            ariaLabelPrefix="Tháng báo cáo"
+            className="w-full"
+            selectClassName="w-full rounded-md border-[#D4D9D3]"
           />
         </div>
 

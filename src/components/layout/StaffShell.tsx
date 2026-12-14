@@ -10,7 +10,9 @@ import {
   LogOut,
   Menu,
   Package,
+  Settings,
   Users,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,6 +24,7 @@ const OWNER_NAV_ITEMS = [
   { href: '/inventory', label: 'Kho nguyên liệu', icon: Package },
   { href: '/staff', label: 'Nhân sự & Lương', icon: Users },
   { href: '/reports', label: 'Doanh thu', icon: BarChart3 },
+  { href: '/settings', label: 'Cài đặt nâng cao', icon: Settings },
 ];
 
 const STAFF_NAV_ITEMS = [
@@ -30,13 +33,22 @@ const STAFF_NAV_ITEMS = [
   { href: '/staff', label: 'Chấm công', icon: Users },
 ];
 
+function getMobileRouteTitle(pathname: string, isOwner: boolean): string {
+  if (pathname.startsWith('/inventory')) return 'Kho nguyên liệu';
+  if (pathname.startsWith('/staff')) return isOwner ? 'Nhân sự & Lương' : 'Chấm công';
+  if (pathname.startsWith('/reports')) return 'Doanh thu';
+  if (pathname.startsWith('/settings')) return 'Cài đặt nâng cao';
+  if (pathname.startsWith('/history')) return 'Lịch sử thẻ';
+  return 'Quản lý thẻ';
+}
+
 const NAV_ITEM_HEIGHT = 48; // h-12
 const NAV_ITEM_GAP = 8; // gap-2
 const NAV_SLOT_STEP = NAV_ITEM_HEIGHT + NAV_ITEM_GAP;
 
 export function StaffShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, isOwner, logout } = useAuth();
+  const { user, isOwner, isOffline, connectionDegraded, logout, refreshSession } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
@@ -47,11 +59,12 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const effectiveHref = pendingHref ?? pathname ?? '/dashboard';
-  const activeIndex = Math.max(
-    0,
-    navItems.findIndex((item) => effectiveHref.startsWith(item.href))
-  );
-  const currentNav = navItems[activeIndex] ?? navItems[0];
+  const matchedNavIndex = navItems.findIndex((item) => effectiveHref.startsWith(item.href));
+  const hasMatchedNav = matchedNavIndex >= 0;
+  const activeIndex = matchedNavIndex;
+  const currentHeaderTitle = hasMatchedNav
+    ? navItems[matchedNavIndex].label
+    : getMobileRouteTitle(effectiveHref, isOwner);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -98,7 +111,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
         className={cn('flex-1 py-6', isMobile ? 'px-3' : 'pl-4 pr-0')}
       >
         <div className="relative flex flex-col gap-2">
-          {isMobile ? (
+          {hasMatchedNav && (isMobile ? (
             <motion.div
               aria-hidden="true"
               initial={false}
@@ -149,7 +162,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
                 />
               </svg>
             </motion.div>
-          )}
+          ))}
 
           {navItems.map((item, idx) => {
             const Icon = item.icon;
@@ -282,7 +295,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <span className="font-semibold text-[15px] text-white truncate">
-              {currentNav.label}
+              {currentHeaderTitle}
             </span>
           </div>
           <span className="font-display text-sm font-semibold text-white shrink-0">
@@ -295,6 +308,28 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
             id="main-content"
             className="flex-1 w-full max-w-[1400px] mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-7"
           >
+            {(isOffline || connectionDegraded) && (
+              <div
+                role="status"
+                className="mb-5 rounded-xl border border-[#EED29E] bg-[#FEF7E8] px-4 py-3 text-xs sm:text-sm text-[#7D4B0A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              >
+                <div className="flex items-start sm:items-center gap-2.5">
+                  <WifiOff className="h-4 w-4 text-[#B36B0D] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+                  <span>
+                    {isOffline
+                      ? 'Mất kết nối Internet. Bạn vẫn đang đăng nhập; dữ liệu sẽ tự tải lại ngay khi có mạng.'
+                      : 'Kết nối tới máy chủ đang chập chờn. Hệ thống giữ nguyên phiên làm việc của bạn.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshSession()}
+                  className="self-start sm:self-auto shrink-0 rounded-md border border-[#DFB974] bg-white px-3 py-1.5 text-xs font-semibold text-[#7D4B0A] hover:bg-[#FFFDF8] cursor-pointer"
+                >
+                  Kiểm tra lại
+                </button>
+              </div>
+            )}
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 4 }}

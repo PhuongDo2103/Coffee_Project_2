@@ -38,7 +38,10 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
+import { VietnameseMonthPicker } from '@/components/ui/VietnameseMonthPicker';
 import { useToast } from '@/components/ui/ToastProvider';
+import { normalizeClientError } from '@/lib/net/fetchClient';
 import {
   EmployeeFormModal,
   ExportStaffExcelModal,
@@ -129,6 +132,7 @@ function StaffPersonalAttendanceView() {
   const [qrInput, setQrInput] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
   const [scannerMode, setScannerMode] = useState<'check_in' | 'check_out' | null>(null);
+  const [submittingAction, setSubmittingAction] = useState(false);
 
   const todayMonth = useMemo(
     () => getHCMDateKey(serverClock.nowDate()).slice(0, 7),
@@ -153,11 +157,12 @@ function StaffPersonalAttendanceView() {
     void queryClient.invalidateQueries({ queryKey: ['staff', 'attendance'] });
   };
 
-  const { data: attendanceRes } = useQuery({
+  const attendanceQuery = useQuery({
     queryKey: ['staff', 'attendance', 'self', periodMonth],
     queryFn: () => operationsRepository.listAttendance({ periodMonth }),
   });
 
+  const attendanceRes = attendanceQuery.data;
   const activeShift = attendanceRes?.activeShift ?? null;
   const myHistory = attendanceRes?.records ?? [];
 
@@ -183,7 +188,9 @@ function StaffPersonalAttendanceView() {
   }, [activeShift, nowMs]);
 
   const handleCheckIn = async (tokenOverride?: string) => {
+    if (submittingAction) return;
     const token = (tokenOverride ?? qrInput).trim();
+    setSubmittingAction(true);
     try {
       const rec = await operationsRepository.checkIn(token);
       setQrInput('');
@@ -197,13 +204,17 @@ function StaffPersonalAttendanceView() {
       showToast({
         kind: 'error',
         title: 'Không thể chấm công vào ca',
-        description: err instanceof Error ? err.message : 'Vui lòng kiểm tra mã QR.',
+        description: normalizeClientError(err, 'Vui lòng kiểm tra mã QR.'),
       });
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
   const handleCheckOut = async (tokenOverride?: string) => {
+    if (submittingAction) return;
     const token = (tokenOverride ?? qrInput).trim();
+    setSubmittingAction(true);
     try {
       const rec = await operationsRepository.checkOut(token);
       setQrInput('');
@@ -217,8 +228,10 @@ function StaffPersonalAttendanceView() {
       showToast({
         kind: 'error',
         title: 'Không thể chấm công ra ca',
-        description: err instanceof Error ? err.message : 'Vui lòng kiểm tra lại.',
+        description: normalizeClientError(err, 'Vui lòng kiểm tra lại.'),
       });
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
@@ -233,6 +246,17 @@ function StaffPersonalAttendanceView() {
         </p>
       </div>
 
+      {attendanceQuery.isLoading ? (
+        <div className="h-48 rounded-2xl border border-[#DCE0DB] bg-white animate-pulse" />
+      ) : attendanceQuery.isError ? (
+        <ErrorStateCard
+          title="Không thể tải trạng thái chấm công"
+          error={attendanceQuery.error}
+          retrying={attendanceQuery.isFetching}
+          onRetry={() => void attendanceQuery.refetch()}
+        />
+      ) : (
+      <>
       {/* Live Shift & QR Action Card */}
       <section className="rounded-2xl border border-[#DCE0DB] bg-white p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -395,11 +419,12 @@ function StaffPersonalAttendanceView() {
           <h2 className="text-sm font-semibold text-[#1E2521]">
             Lịch sử chấm công cá nhân
           </h2>
-          <input
-            type="month"
+          <VietnameseMonthPicker
             value={periodMonth}
-            onChange={(e) => setPeriodMonth(e.target.value)}
-            className="rounded-xl border border-[#DCE0DB] bg-white px-3 py-1.5 text-sm text-[#1E2521] tabular-nums focus:border-[#315C48] focus:outline-none"
+            onChange={setPeriodMonth}
+            ariaLabelPrefix="Lịch sử chấm công cá nhân"
+            className="w-full sm:w-auto"
+            selectClassName="py-1.5"
           />
         </div>
 
@@ -490,6 +515,8 @@ function StaffPersonalAttendanceView() {
           </>
         )}
       </section>
+      </>
+      )}
 
       <QrScannerModal
         open={scannerMode !== null}
@@ -543,13 +570,13 @@ export function StaffView() {
     void queryClient.invalidateQueries({ queryKey: ['staff'] });
   };
 
-  const { data: accounts = [] } = useQuery({
+  const accountsQuery = useQuery({
     queryKey: ['staff', 'accounts'],
     enabled: isOwner,
     queryFn: () => operationsRepository.listAccounts(),
   });
 
-  const { data: reportData = null } = useQuery({
+  const reportQuery = useQuery({
     queryKey: ['staff', 'report', periodMonth, employeeFilter],
     enabled: isOwner,
     queryFn: () =>
@@ -558,6 +585,16 @@ export function StaffView() {
         employeeFilter === 'all' ? undefined : employeeFilter
       ),
   });
+
+  const accounts = accountsQuery.data ?? [];
+  const reportData = reportQuery.data ?? null;
+  const ownerLoading = accountsQuery.isLoading || reportQuery.isLoading;
+  const ownerError = accountsQuery.isError || reportQuery.isError;
+  const firstOwnerError = accountsQuery.error ?? reportQuery.error;
+  const ownerRetrying = accountsQuery.isFetching || reportQuery.isFetching;
+  const retryOwnerStaff = () => {
+    void Promise.all([accountsQuery.refetch(), reportQuery.refetch()]);
+  };
 
   if (!isOwner) {
     return <StaffPersonalAttendanceView />;
@@ -601,7 +638,7 @@ export function StaffView() {
       showToast({
         kind: 'error',
         title: 'Không thể thay đổi trạng thái tài khoản',
-        description: err instanceof Error ? err.message : 'Lỗi không xác định.',
+        description: normalizeClientError(err, 'Vui lòng thử lại.'),
       });
     }
   };
@@ -649,7 +686,21 @@ export function StaffView() {
         </div>
       </div>
 
-      {/* Staff & Payroll KPI Strip — unified hairline-divided bar (no redundant helper copy) */}
+      {/* Staff & Payroll KPI Strip — never drop silently or show fake empty tables on error */}
+      {ownerLoading ? (
+        <div className="space-y-4">
+          <div className="h-24 rounded-xl border border-[#DCDCD3] bg-white animate-pulse" />
+          <div className="h-56 rounded-2xl border border-[#DCE0DB] bg-white animate-pulse" />
+        </div>
+      ) : ownerError ? (
+        <ErrorStateCard
+          title="Không thể tải dữ liệu nhân sự và bảng lương"
+          error={firstOwnerError}
+          retrying={ownerRetrying}
+          onRetry={retryOwnerStaff}
+        />
+      ) : (
+        <>
       {overview && (
         <section
           aria-label="Tổng quan nhân sự và lương"
@@ -770,11 +821,11 @@ export function StaffView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2">
-            <input
-              type="month"
+            <VietnameseMonthPicker
               value={periodMonth}
-              onChange={(e) => setPeriodMonth(e.target.value)}
-              className="w-full sm:w-auto rounded-xl border border-[#DCE0DB] bg-white px-3 py-2 text-sm text-[#1E2521] tabular-nums focus:border-[#315C48] focus:outline-none"
+              onChange={setPeriodMonth}
+              ariaLabelPrefix="Kỳ chấm công và bảng lương"
+              className="w-full sm:w-auto"
             />
             <select
               value={employeeFilter}
@@ -1409,6 +1460,8 @@ export function StaffView() {
             </>
           )}
         </section>
+      )}
+        </>
       )}
 
       {/* Owner Modals */}

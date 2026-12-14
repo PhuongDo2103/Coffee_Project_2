@@ -16,6 +16,12 @@ import {
   StartSessionInput,
 } from '@/lib/schemas';
 import { notifyAuthExpired } from '@/lib/data/operationsRepository';
+import {
+  AppHttpError,
+  fetchWithTimeout,
+  getHttpErrorMessage,
+  parseRetryAfterHeader,
+} from '@/lib/net/fetchClient';
 import { serverClock } from '@/lib/time';
 
 export type EnrichedSessionRow = Session & {
@@ -32,7 +38,7 @@ export type ReportRefundRecord = Refund & {
 };
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     ...init,
     credentials: 'same-origin',
     headers: {
@@ -41,17 +47,26 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     },
   });
 
+  const data = (await res.json().catch(() => ({}))) as T & {
+    error?: string;
+    code?: string;
+  };
+
   if (res.status === 401) {
     notifyAuthExpired();
-    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(
-      errBody.error ?? 'Thời gian đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-    );
+    throw new AppHttpError(getHttpErrorMessage(401, data?.error), {
+      status: 401,
+      code: data?.code,
+    });
   }
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
-    throw new Error(data?.error ?? 'Không thể kết nối máy chủ. Vui lòng thử lại.');
+    const retryAfter = parseRetryAfterHeader(res);
+    throw new AppHttpError(getHttpErrorMessage(res.status, data?.error, retryAfter), {
+      status: res.status,
+      code: data?.code,
+      retryAfterSeconds: retryAfter,
+    });
   }
 
   return data;
@@ -63,7 +78,7 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
 export const dataRepository = {
   async syncServerClock(): Promise<void> {
     try {
-      const res = await fetch('/api/time', { cache: 'no-store' });
+      const res = await fetchWithTimeout('/api/time', { cache: 'no-store' }, 8_000);
       if (!res.ok) return;
       const body = (await res.json()) as { server_time?: string };
       if (body.server_time) {
@@ -194,11 +209,20 @@ export const dataRepository = {
   },
 
   async getReceiptByToken(token: string): Promise<Receipt | null> {
-    const res = await fetch(`/api/receipts/${encodeURIComponent(token)}`, {
-      cache: 'no-store',
-    });
-    if (res.status === 404 || !res.ok) return null;
-    const body = (await res.json()) as { receipt?: Receipt | null };
+    const res = await fetchWithTimeout(
+      `/api/receipts/${encodeURIComponent(token)}`,
+      { cache: 'no-store' }
+    );
+    if (res.status === 404) return null;
+    const body = (await res.json().catch(() => ({}))) as {
+      receipt?: Receipt | null;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new AppHttpError(getHttpErrorMessage(res.status, body?.error), {
+        status: res.status,
+      });
+    }
     return body.receipt ?? null;
   },
 };

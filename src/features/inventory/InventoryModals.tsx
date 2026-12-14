@@ -12,8 +12,13 @@ import {
   StocktakeVoucher,
 } from '@/types/operations';
 import { operationsRepository } from '@/lib/data/operationsRepository';
-import { generateUuid } from '@/lib/constants';
+import {
+  generateUuid,
+  resolveStocktakeReviewLines,
+  StocktakeDriftConflictError,
+} from '@/lib/constants';
 import { validateStocktakeImageFile } from '@/lib/validation/imageUpload';
+import { normalizeClientError } from '@/lib/net/fetchClient';
 import { formatVND } from '@/lib/money';
 import { formatDateTimeHCM, getHCMDateKey, serverClock } from '@/lib/time';
 import { Modal } from '@/components/ui/Modal';
@@ -922,14 +927,20 @@ export function CreateStocktakeModal({
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg(null);
-    const result = await validateStocktakeImageFile(file);
-    if (!result.ok) {
+    try {
+      const result = await validateStocktakeImageFile(file);
+      if (!result.ok) {
+        setPhotoUrl(null);
+        setErrorMsg(result.error);
+        e.target.value = '';
+        return;
+      }
+      setPhotoUrl(result.dataUrl);
+    } catch (err) {
       setPhotoUrl(null);
-      setErrorMsg(result.error);
+      setErrorMsg(normalizeClientError(err, 'Không thể đọc ảnh vừa chọn. Vui lòng thử lại.'));
       e.target.value = '';
-      return;
     }
-    setPhotoUrl(result.dataUrl);
   };
 
   const handleSave = async (submitImmediately: boolean) => {
@@ -1195,34 +1206,39 @@ export function ReviewStocktakeModal({
 }) {
   const [cached, setCached] = useState<StocktakeVoucher | null>(null);
   const [reviewNote, setReviewNote] = useState('');
+  const [busyAction, setBusyAction] = useState<'approve' | 'reconcile' | 'reject' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [serverLiveOverrides, setServerLiveOverrides] = useState<Record<string, number>>({});
   const { showToast } = useToast();
 
   useEffect(() => {
     if (voucher) {
       setCached(voucher);
       setReviewNote('');
+      setBusyAction(null);
       setErrorMsg(null);
+      setServerLiveOverrides({});
     }
   }, [voucher]);
 
-  const activeVoucher = voucher ?? cached;
+  const activeVoucher =
+    (cached && voucher && cached.id === voucher.id ? cached : voucher) ?? cached;
   if (!activeVoucher) return null;
 
-  const lineStatuses = activeVoucher.items.map((item) => {
-    const liveIng = ingredients.find((i) => i.id === item.ingredient_id);
-    const liveStock = liveIng?.current_stock ?? item.system_stock_at_count;
-    const drifted =
-      Math.round((liveStock - item.system_stock_at_count) * 1000) !== 0;
-    return { item, liveStock, drifted };
-  });
+  const lineStatuses = resolveStocktakeReviewLines(
+    activeVoucher.items,
+    ingredients,
+    serverLiveOverrides
+  );
 
   const conflictedLines = lineStatuses.filter((l) => l.drifted);
   const hasConflicts = conflictedLines.length > 0;
 
   const handleApprove = async () => {
     void actor;
+    if (busyAction || hasConflicts) return;
     setErrorMsg(null);
+    setBusyAction('approve');
     try {
       await operationsRepository.approveStocktake(activeVoucher.id, {
         review_note: reviewNote,
@@ -1235,18 +1251,43 @@ export function ReviewStocktakeModal({
       onReviewed();
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể duyệt phiếu.');
+      if (err instanceof StocktakeDriftConflictError) {
+        const nextOverrides: Record<string, number> = {};
+        for (const conflict of err.conflicts) {
+          if (typeof conflict.current_stock === 'number') {
+            nextOverrides[conflict.ingredient_id] = conflict.current_stock;
+          }
+        }
+        setServerLiveOverrides((prev) => ({ ...prev, ...nextOverrides }));
+        // Trigger background refresh of inventory queries while immediately rendering
+        // conflict list + "Cập nhật lại số hệ thống" button + locking approve button.
+        onReviewed();
+        if (err.conflicts.length === 0) {
+          setErrorMsg(err.message);
+        }
+      } else {
+        setErrorMsg(normalizeClientError(err, 'Không thể duyệt phiếu kiểm kê.'));
+      }
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleReconcileConflicts = async () => {
     void actor;
+    if (busyAction) return;
     setErrorMsg(null);
+    setBusyAction('reconcile');
     try {
       const updated = await operationsRepository.reconcileStocktakeConflicts(
         activeVoucher.id
       );
       setCached(updated);
+      const syncedMap: Record<string, number> = {};
+      for (const item of updated.items) {
+        syncedMap[item.ingredient_id] = item.system_stock_at_count;
+      }
+      setServerLiveOverrides(syncedMap);
       onReviewed();
       showToast({
         kind: 'info',
@@ -1254,13 +1295,17 @@ export function ReviewStocktakeModal({
         description: 'Vui lòng kiểm tra lại mức chênh lệch mới trước khi bấm duyệt phiếu.',
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể cập nhật lại số hệ thống.');
+      setErrorMsg(normalizeClientError(err, 'Không thể cập nhật lại số hệ thống.'));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleReject = async () => {
     void actor;
+    if (busyAction) return;
     setErrorMsg(null);
+    setBusyAction('reject');
     try {
       await operationsRepository.rejectStocktake(activeVoucher.id, reviewNote);
       showToast({
@@ -1271,7 +1316,9 @@ export function ReviewStocktakeModal({
       onReviewed();
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể từ chối phiếu.');
+      setErrorMsg(normalizeClientError(err, 'Không thể từ chối phiếu kiểm kê.'));
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -1282,15 +1329,23 @@ export function ReviewStocktakeModal({
       title={`Duyệt kiểm kê: ${activeVoucher.stocktake_code}`}
       subtitle={`Gồm ${activeVoucher.items.length} nguyên liệu. Chủ quán duyệt hoặc từ chối toàn bộ phiếu (không duyệt một phần).`}
       maxWidthClass="sm:max-w-2xl"
+      preventBackdropClose={Boolean(busyAction)}
       footer={
         <>
-          <Button variant="danger-outline" onClick={handleReject} className="w-full sm:w-auto">
+          <Button
+            variant="danger-outline"
+            onClick={handleReject}
+            loading={busyAction === 'reject'}
+            disabled={Boolean(busyAction)}
+            className="w-full sm:w-auto"
+          >
             Từ chối toàn bộ phiếu
           </Button>
           <Button
             variant="primary"
             onClick={handleApprove}
-            disabled={hasConflicts}
+            loading={busyAction === 'approve'}
+            disabled={hasConflicts || Boolean(busyAction)}
             className="w-full sm:w-auto"
           >
             Duyệt toàn bộ phiếu
@@ -1351,6 +1406,8 @@ export function ReviewStocktakeModal({
                 type="button"
                 variant="secondary"
                 size="sm"
+                loading={busyAction === 'reconcile'}
+                disabled={Boolean(busyAction)}
                 onClick={handleReconcileConflicts}
               >
                 Cập nhật lại số hệ thống

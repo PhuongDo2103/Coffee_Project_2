@@ -3,6 +3,7 @@ import {
   Ingredient,
   StockAlertState,
   StocktakeDriftConflict,
+  StocktakeItem,
 } from '@/types/operations';
 
 export const SHOP_INFO = {
@@ -76,4 +77,33 @@ export class StocktakeDriftConflictError extends Error {
     this.name = 'StocktakeDriftConflictError';
     this.conflicts = conflicts;
   }
+}
+
+export interface StocktakeReviewLineStatus {
+  item: StocktakeItem;
+  liveStock: number;
+  drifted: boolean;
+}
+
+/**
+ * Merges live ingredient stock with authoritative 409 STOCKTAKE_DRIFT_CONFLICT overrides
+ * returned by the server when approval is rejected mid-modal.
+ * Never mutates item.actual_stock or auto-approves.
+ */
+export function resolveStocktakeReviewLines(
+  items: StocktakeItem[],
+  ingredients: Pick<Ingredient, 'id' | 'current_stock'>[],
+  serverLiveOverrides: Readonly<Record<string, number>> = {}
+): StocktakeReviewLineStatus[] {
+  return items.map((item) => {
+    const override = serverLiveOverrides[item.ingredient_id];
+    const liveIng = ingredients.find((i) => i.id === item.ingredient_id);
+    const liveStock =
+      typeof override === 'number'
+        ? override
+        : (liveIng?.current_stock ?? item.system_stock_at_count);
+    const drifted =
+      Math.round((liveStock - item.system_stock_at_count) * 1000) !== 0;
+    return { item, liveStock, drifted };
+  });
 }

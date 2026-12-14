@@ -18,12 +18,20 @@ import { ReceiptQRModal } from '@/features/payments/ReceiptQRModal';
 import { HistoryView } from '@/features/payments/HistoryView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 
 type DashboardViewMode = 'cards' | 'history';
 type FilterTab = 'all' | 'active' | 'warning' | 'available';
 
 export function DashboardGrid() {
-  const { data: micas = [], isLoading } = useDashboardMicas();
+  const {
+    data: micas = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useDashboardMicas();
   const nowMs = useLiveNow(1000);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -159,6 +167,38 @@ export function DashboardGrid() {
 
       {viewMode === 'history' ? (
         <HistoryView embedded />
+      ) : isLoading ? (
+        <div className="space-y-6" aria-busy="true" aria-label="Đang tải danh sách 20 thẻ">
+          {/* KPI Strip Skeleton — matches MicaStats 3-card layout without showing fake 0/100% figures */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div className="rounded-xl bg-white border border-[#DCDCD3] min-h-[84px] sm:min-h-[96px] animate-pulse" />
+            <div className="col-span-2 sm:col-span-1 order-first sm:order-none rounded-xl bg-white border border-[#DCDCD3] min-h-[88px] sm:min-h-[96px] animate-pulse" />
+            <div className="rounded-xl bg-white border border-[#DCDCD3] min-h-[84px] sm:min-h-[96px] animate-pulse" />
+          </div>
+
+          {/* Filter & Search Toolbar Skeleton */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="h-10 w-full sm:w-96 rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
+            <div className="h-9 w-full sm:w-56 rounded-lg bg-white border border-[#E4E6E1] animate-pulse" />
+          </div>
+
+          {/* 20-Mica Grid Skeleton */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="min-h-[196px] rounded-xl bg-white border border-[#E4E6E1] animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      ) : isError ? (
+        <ErrorStateCard
+          title="Không thể tải danh sách 20 thẻ"
+          error={error}
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
       ) : (
         <>
           {/* Unified Stat Strip */}
@@ -204,16 +244,7 @@ export function DashboardGrid() {
           </div>
 
           {/* 20-Mica Grid */}
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
-              {Array.from({ length: 10 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="min-h-[196px] rounded-xl bg-white border border-[#E4E6E1] animate-pulse"
-                />
-              ))}
-            </div>
-          ) : filteredMicas.length === 0 ? (
+          {filteredMicas.length === 0 ? (
             <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 px-4 text-center">
               <p className="text-sm text-[#5A645E]">
                 Không có thẻ nào phù hợp với bộ lọc.

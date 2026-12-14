@@ -26,6 +26,7 @@ import { Drawer } from '@/components/ui/Drawer';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { MicaTagIcon } from '@/components/ui/MicaTagIcon';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 
 interface SessionDetailDrawerProps {
   sessionId: string | null;
@@ -53,7 +54,14 @@ export function SessionDetailDrawer({
   }, [sessionId]);
 
   const activeSessionId = sessionId ?? cachedSessionId;
-  const { data: detail, isLoading } = useSessionDetail(activeSessionId);
+  const {
+    data: detail,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useSessionDetail(activeSessionId);
   const nowMs = useLiveNow(1000);
 
   if (!activeSessionId) return null;
@@ -130,9 +138,21 @@ export function SessionDetailDrawer({
         )
       }
     >
-      {isLoading || !detail || !session ? (
+      {isLoading ? (
         <div className="py-10 text-center text-sm text-[#5A645E]">
           Đang tải chi tiết…
+        </div>
+      ) : isError ? (
+        <ErrorStateCard
+          compact
+          title="Không thể tải chi tiết thẻ"
+          error={error}
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : !detail || !session ? (
+        <div className="py-10 text-center text-sm text-[#5A645E]">
+          Không tìm thấy thông tin lượt sử dụng này.
         </div>
       ) : (
         <div className="space-y-6">

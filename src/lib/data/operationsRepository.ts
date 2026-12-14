@@ -15,6 +15,12 @@ import {
   UserRole,
 } from '@/types/operations';
 import { StocktakeDriftConflictError } from '@/lib/constants';
+import {
+  AppHttpError,
+  fetchWithTimeout,
+  getHttpErrorMessage,
+  parseRetryAfterHeader,
+} from '@/lib/net/fetchClient';
 
 export const AUTH_EXPIRED_EVENT = 'cphb:auth-expired';
 
@@ -25,7 +31,7 @@ export function notifyAuthExpired(): void {
 }
 
 async function opsFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     ...init,
     credentials: 'same-origin',
     cache: 'no-store',
@@ -43,9 +49,10 @@ async function opsFetch<T>(url: string, init?: RequestInit): Promise<T> {
 
   if (res.status === 401) {
     notifyAuthExpired();
-    throw new Error(
-      body?.error ?? 'Thời gian đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-    );
+    throw new AppHttpError(getHttpErrorMessage(401, body?.error), {
+      status: 401,
+      code: body?.code,
+    });
   }
 
   if (res.status === 409 && body?.code === 'STOCKTAKE_DRIFT_CONFLICT') {
@@ -53,7 +60,12 @@ async function opsFetch<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    throw new Error(body?.error ?? 'Không thể xử lý yêu cầu. Vui lòng thử lại.');
+    const retryAfter = parseRetryAfterHeader(res);
+    throw new AppHttpError(getHttpErrorMessage(res.status, body?.error, retryAfter), {
+      status: res.status,
+      code: body?.code,
+      retryAfterSeconds: retryAfter,
+    });
   }
 
   return body;

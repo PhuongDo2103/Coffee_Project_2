@@ -24,6 +24,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Pagination } from '@/components/ui/Pagination';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 import { ReceiptQRModal } from '@/features/payments/ReceiptQRModal';
 import { cn } from '@/lib/utils';
 
@@ -88,7 +89,14 @@ export function ReportsView() {
     setActivePeriod(buildSpecFromDraft());
   };
 
-  const { data: dataset, isLoading } = useQuery({
+  const {
+    data: dataset,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
     queryKey: ['report_dataset', activePeriod],
     queryFn: () => fetchReportDataset(activePeriod),
     enabled: isOwner,
@@ -332,7 +340,7 @@ export function ReportsView() {
         </div>
       </form>
 
-      {isLoading || !dataset || !s ? (
+      {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
@@ -341,6 +349,20 @@ export function ReportsView() {
             />
           ))}
         </div>
+      ) : isError ? (
+        <ErrorStateCard
+          title="Không thể tải báo cáo doanh thu"
+          error={error}
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : !dataset || !s ? (
+        <ErrorStateCard
+          title="Không có dữ liệu báo cáo"
+          message="Không nhận được dữ liệu từ máy chủ. Vui lòng bấm Thử lại."
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
       ) : (
         <>
           {/* Incomplete period indicator (never present an open period as closed) */}

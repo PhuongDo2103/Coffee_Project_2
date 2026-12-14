@@ -5,6 +5,12 @@ import { motion, useAnimationControls } from 'motion/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { PublicUser } from '@/types/operations';
 import { Button } from '@/components/ui/Button';
+import {
+  fetchWithTimeout,
+  getHttpErrorMessage,
+  normalizeClientError,
+  parseRetryAfterHeader,
+} from '@/lib/net/fetchClient';
 import { cn } from '@/lib/utils';
 
 interface StaffLoginScreenProps {
@@ -50,30 +56,47 @@ export function StaffLoginScreen({
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password }),
-      });
+      const res = await fetchWithTimeout(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.trim(), password }),
+        },
+        15_000
+      );
 
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         user?: PublicUser;
         error?: string;
+        retryAfterSeconds?: number;
       };
 
       if (!res.ok || !body.ok || !body.user) {
         setSubmitting(false);
-        setErrorMsg(body.error ?? 'Tên đăng nhập hoặc mật khẩu không đúng.');
+        const retryAfter = body.retryAfterSeconds ?? parseRetryAfterHeader(res);
+        setErrorMsg(
+          getHttpErrorMessage(
+            res.status,
+            body.error ?? (res.status === 401 ? 'Tên đăng nhập hoặc mật khẩu không đúng.' : null),
+            retryAfter
+          )
+        );
         triggerShake();
         return;
       }
 
       onAuthenticated(body.user);
-    } catch {
+    } catch (err) {
       setSubmitting(false);
-      setErrorMsg('Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.');
+      setErrorMsg(
+        normalizeClientError(
+          err,
+          'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.'
+        )
+      );
       triggerShake();
     }
   };

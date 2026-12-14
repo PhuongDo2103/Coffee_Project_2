@@ -25,7 +25,9 @@ import { formatDateTimeHCM, getHCMDateKey, serverClock } from '@/lib/time';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 import { useToast } from '@/components/ui/ToastProvider';
+import { normalizeClientError } from '@/lib/net/fetchClient';
 import {
   CreateStocktakeModal,
   ExportInventoryExcelModal,
@@ -122,27 +124,28 @@ export function InventoryView() {
   const [confirmDeactivateIng, setConfirmDeactivateIng] = useState<Ingredient | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
 
-  const { data: ingredients = [] } = useQuery({
+  const ingredientsQuery = useQuery({
     queryKey: ['inventory', 'ingredients'],
     queryFn: () => operationsRepository.listIngredients(true),
   });
-  const { data: stockInList = [] } = useQuery({
+  const stockInQuery = useQuery({
     queryKey: ['inventory', 'stock-in'],
     queryFn: () => operationsRepository.listStockIn(),
   });
-  const { data: stockOutList = [] } = useQuery({
+  const stockOutQuery = useQuery({
     queryKey: ['inventory', 'stock-out'],
     queryFn: () => operationsRepository.listStockOut(),
   });
-  const { data: stocktakes = [] } = useQuery({
+  const stocktakesQuery = useQuery({
     queryKey: ['inventory', 'stocktakes'],
     queryFn: () => operationsRepository.listStocktakes(),
   });
-  const { data: accounts = [] } = useQuery({
+  const accountsQuery = useQuery({
     queryKey: ['staff', 'accounts'],
+    enabled: isOwner,
     queryFn: () => operationsRepository.listAccounts(),
   });
-  const { data: monthReport = null } = useQuery({
+  const monthReportQuery = useQuery({
     queryKey: ['inventory', 'report', summaryFrom, summaryTo],
     enabled: isOwner,
     queryFn: () =>
@@ -151,6 +154,31 @@ export function InventoryView() {
         toDate: summaryTo,
       }),
   });
+
+  const ingredients = useMemo(() => ingredientsQuery.data ?? [], [ingredientsQuery.data]);
+  const stockInList = useMemo(() => stockInQuery.data ?? [], [stockInQuery.data]);
+  const stockOutList = useMemo(() => stockOutQuery.data ?? [], [stockOutQuery.data]);
+  const stocktakes = useMemo(() => stocktakesQuery.data ?? [], [stocktakesQuery.data]);
+  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
+  const monthReport = monthReportQuery.data ?? null;
+
+  const coreInventoryLoading =
+    ingredientsQuery.isLoading || stockInQuery.isLoading || stocktakesQuery.isLoading;
+  const coreInventoryError =
+    ingredientsQuery.isError || stockInQuery.isError || stocktakesQuery.isError;
+  const firstCoreError =
+    ingredientsQuery.error ?? stockInQuery.error ?? stocktakesQuery.error;
+  const retryingCore =
+    ingredientsQuery.isFetching || stockInQuery.isFetching || stocktakesQuery.isFetching;
+  const retryCoreInventory = () => {
+    void Promise.all([
+      ingredientsQuery.refetch(),
+      stockInQuery.refetch(),
+      stockOutQuery.refetch(),
+      stocktakesQuery.refetch(),
+      isOwner ? monthReportQuery.refetch() : Promise.resolve(),
+    ]);
+  };
 
   // Dashboard metrics (available for both Owner & Staff operational awareness)
   const kpis = useMemo(() => {
@@ -239,7 +267,7 @@ export function InventoryView() {
     } catch (err) {
       showToast({
         kind: 'error',
-        title: err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.',
+        title: normalizeClientError(err, 'Không thể cập nhật trạng thái nguyên liệu.'),
       });
     }
   };
@@ -255,7 +283,7 @@ export function InventoryView() {
     } catch (err) {
       showToast({
         kind: 'error',
-        title: err instanceof Error ? err.message : 'Không thể gửi duyệt.',
+        title: normalizeClientError(err, 'Không thể gửi duyệt phiếu kiểm kê.'),
       });
     }
   };
@@ -313,11 +341,37 @@ export function InventoryView() {
         </div>
       </div>
 
-      {/* Dashboard Kho KPI Strip */}
-      <section
-        aria-label="Tổng quan kho nguyên liệu"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
-      >
+      {/* Dashboard Kho KPI Strip — never show fake 0s or Empty State when core inventory is loading/failed */}
+      {coreInventoryLoading ? (
+        <div className="space-y-5" aria-busy="true" aria-label="Đang tải dữ liệu kho nguyên liệu">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="min-h-[92px] rounded-xl bg-white border border-[#DCDCD3] animate-pulse"
+              />
+            ))}
+          </div>
+          <div className="h-11 w-full lg:w-[540px] rounded-xl bg-white border border-[#E4E6E1] animate-pulse" />
+          <div className="rounded-xl bg-white border border-[#E4E6E1] p-5 space-y-3">
+            <div className="h-9 w-full rounded-lg bg-[#F3F4F0] animate-pulse" />
+            <div className="h-12 w-full rounded-lg bg-[#F7F7F4] animate-pulse" />
+            <div className="h-12 w-full rounded-lg bg-[#F7F7F4] animate-pulse" />
+            <div className="h-12 w-full rounded-lg bg-[#F7F7F4] animate-pulse" />
+          </div>
+        </div>
+      ) : coreInventoryError ? (
+        <ErrorStateCard
+          title="Không thể tải dữ liệu kho nguyên liệu"
+          error={firstCoreError}
+          retrying={retryingCore}
+          onRetry={retryCoreInventory}
+        />
+      ) : (
+        <section
+          aria-label="Tổng quan kho nguyên liệu"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        >
         <div className="rounded-xl bg-white border border-[#DCDCD3] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between min-h-[92px]">
           <span className="text-xs sm:text-[13px] font-medium text-[#5A645E]">
             Nguyên liệu hoạt động
@@ -384,9 +438,11 @@ export function InventoryView() {
             )}
           </div>
         </div>
-      </section>
+        </section>
+      )}
 
       {/* Tabs */}
+      {!coreInventoryLoading && !coreInventoryError && (
       <div>
         <SegmentedTabs
           layoutId="inventory-view-tab"
@@ -396,9 +452,10 @@ export function InventoryView() {
           options={tabOptions}
         />
       </div>
+      )}
 
       {/* TAB 1: STOCK & INGREDIENT CATALOG */}
-      {tab === 'stock' && (
+      {!coreInventoryLoading && !coreInventoryError && tab === 'stock' && (
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
           <div className="p-4 border-b border-[#EFEFEA] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap">
@@ -563,7 +620,17 @@ export function InventoryView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEA] text-sm">
-                {filteredIngredients.map((ing) => {
+                {filteredIngredients.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={isOwner ? 6 : 5}
+                      className="py-10 px-4 text-center text-sm text-[#4A544E]"
+                    >
+                      Không tìm thấy nguyên liệu phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredIngredients.map((ing) => {
                   const alertState = getStockAlertState(ing);
                   const inactive = ing.status === 'inactive';
                   return (
@@ -630,7 +697,7 @@ export function InventoryView() {
                       )}
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
           </div>
@@ -638,9 +705,13 @@ export function InventoryView() {
       )}
 
       {/* TAB 2: STOCK IN HISTORY */}
-      {tab === 'stock_in' && (
+      {!coreInventoryLoading && !coreInventoryError && tab === 'stock_in' && (
         <div className="space-y-3">
-          {stockInList.length === 0 ? (
+          {stockInQuery.isLoading ? (
+            <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
+              Đang tải lịch sử nhập kho…
+            </div>
+          ) : stockInList.length === 0 ? (
             <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
               Chưa có phiếu nhập kho nào.
             </div>
@@ -700,9 +771,20 @@ export function InventoryView() {
       )}
 
       {/* TAB 3: STOCK OUT HISTORY */}
-      {tab === 'stock_out' && (
+      {!coreInventoryLoading && !coreInventoryError && tab === 'stock_out' && (
         <div className="space-y-3">
-          {stockOutList.length === 0 ? (
+          {stockOutQuery.isLoading ? (
+            <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
+              Đang tải lịch sử xuất kho…
+            </div>
+          ) : stockOutQuery.isError ? (
+            <ErrorStateCard
+              title="Không thể tải lịch sử xuất kho"
+              error={stockOutQuery.error}
+              retrying={stockOutQuery.isFetching}
+              onRetry={() => void stockOutQuery.refetch()}
+            />
+          ) : stockOutList.length === 0 ? (
             <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
               Chưa có phiếu xuất kho nào.
             </div>
@@ -755,9 +837,13 @@ export function InventoryView() {
       )}
 
       {/* TAB 4: STOCKTAKE & OWNER APPROVAL */}
-      {tab === 'stocktake' && (
+      {!coreInventoryLoading && !coreInventoryError && tab === 'stocktake' && (
         <div className="space-y-3">
-          {stocktakes.length === 0 ? (
+          {stocktakesQuery.isLoading ? (
+            <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
+              Đang tải danh sách phiếu kiểm kê…
+            </div>
+          ) : stocktakes.length === 0 ? (
             <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
               Chưa có phiếu kiểm kê nào.
             </div>
@@ -877,7 +963,19 @@ export function InventoryView() {
       )}
 
       {/* TAB 5: STOCK SUMMARY (OWNER ONLY — matches Excel Sheet 4) */}
-      {tab === 'summary' && isOwner && monthReport && (
+      {!coreInventoryLoading && !coreInventoryError && tab === 'summary' && isOwner && (
+        monthReportQuery.isLoading ? (
+          <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 text-center text-sm text-[#5A645E]">
+            Đang tải Sổ Nhập - Xuất - Tồn…
+          </div>
+        ) : monthReportQuery.isError || !monthReport ? (
+          <ErrorStateCard
+            title="Không thể tải Sổ Nhập - Xuất - Tồn"
+            error={monthReportQuery.error}
+            retrying={monthReportQuery.isFetching}
+            onRetry={() => void monthReportQuery.refetch()}
+          />
+        ) : (
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
           <div className="p-4 border-b border-[#EFEFEA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm w-full sm:w-auto">
@@ -1006,6 +1104,7 @@ export function InventoryView() {
             </table>
           </div>
         </div>
+        )
       )}
 
       {/* Modals */}

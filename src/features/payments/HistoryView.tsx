@@ -19,6 +19,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Pagination } from '@/components/ui/Pagination';
+import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 import { SessionDetailDrawer } from '@/features/sessions/SessionDetailDrawer';
 import { ReceiptQRModal } from '@/features/payments/ReceiptQRModal';
 import { cn } from '@/lib/utils';
@@ -245,8 +246,20 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
 
       {/* TAB 1: SESSIONS LIST (PAGINATED) */}
       {tab === 'sessions' && (
+        sessionsQuery.isError ? (
+          <ErrorStateCard
+            title="Không thể tải danh sách lượt sử dụng"
+            error={sessionsQuery.error}
+            retrying={sessionsQuery.isFetching}
+            onRetry={() => void sessionsQuery.refetch()}
+          />
+        ) : (
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
-          {sessions.length === 0 ? (
+          {sessionsQuery.isLoading ? (
+            <div className="py-14 px-4 text-center text-sm text-[#5E6762]">
+              Đang tải danh sách lượt sử dụng…
+            </div>
+          ) : sessions.length === 0 ? (
             <div className="py-14 px-4 text-center text-sm text-[#5E6762]">
               Không có lượt sử dụng nào trong khoảng thời gian đã chọn.
             </div>
@@ -407,12 +420,25 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
             </>
           )}
         </div>
+        )
       )}
 
       {/* TAB 2: TRANSACTIONS LIST (PAGINATED) */}
       {tab === 'transactions' && (
+        transactionsQuery.isError ? (
+          <ErrorStateCard
+            title="Không thể tải lịch sử giao dịch"
+            error={transactionsQuery.error}
+            retrying={transactionsQuery.isFetching}
+            onRetry={() => void transactionsQuery.refetch()}
+          />
+        ) : (
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
-          {transactions.length === 0 ? (
+          {transactionsQuery.isLoading ? (
+            <div className="py-14 px-4 text-center text-sm text-[#5E6762]">
+              Đang tải lịch sử giao dịch…
+            </div>
+          ) : transactions.length === 0 ? (
             <div className="py-14 px-4 text-center text-sm text-[#5E6762]">
               Không có giao dịch thanh toán nào phù hợp với bộ lọc.
             </div>
@@ -575,6 +601,7 @@ export function HistoryView({ embedded = false }: { embedded?: boolean }) {
             </>
           )}
         </div>
+        )
       )}
 
       {/* Session Detail Drawer & Reopen QR Modal */}
