@@ -56,7 +56,7 @@ export function MicaCard({
         <button
           type="button"
           onClick={() => onStart(mica)}
-          className="mt-3.5 sm:mt-5 w-full h-9 rounded-lg bg-white border border-[#D4D6CE] group-hover:bg-[#315C48] group-hover:border-[#315C48] hover:bg-[#274A39] text-[#2A332E] group-hover:text-white text-[13px] font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] cursor-pointer"
+          className="mt-3.5 sm:mt-5 w-full h-9 rounded-md bg-white border border-[#D4D6CE] group-hover:bg-[#315C48] group-hover:border-[#315C48] hover:bg-[#274A39] text-[#2A332E] group-hover:text-white text-[13px] font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] cursor-pointer"
         >
           Mở thẻ
         </button>
@@ -114,12 +114,13 @@ export function MicaCard({
             <h3 className="text-[15px] font-semibold text-[#1E2521] tabular-nums leading-tight">
               Thẻ {mica.mica_code}
             </h3>
-            {session.customer_name && (
-              <p className="mt-0.5 text-xs font-medium text-[#274A39] truncate">
-                {session.customer_name}
-              </p>
-            )}
-            <p className="mt-0.5 text-xs text-[#5A645E] whitespace-nowrap">
+            <p className="mt-1 text-xs text-[#5A645E] truncate" title={session.customer_name ? `${session.customer_name}, ${pkg.name}` : pkg.name}>
+              {session.customer_name && (
+                <>
+                  <span className="font-medium text-[#274A39]">{session.customer_name}</span>
+                  <span>, </span>
+                </>
+              )}
               {pkg.name}
               {session.extension_count > 0 && (
                 <span className="ml-1 font-semibold text-[#315C48]">
@@ -193,14 +194,14 @@ export function MicaCard({
         <button
           type="button"
           onClick={() => onExtend(mica)}
-          className="flex-1 h-8 rounded-lg bg-[#315C48] hover:bg-[#274A39] text-white text-xs font-semibold transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+          className="flex-1 h-8 rounded-md bg-[#315C48] hover:bg-[#274A39] text-white text-xs font-semibold transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
         >
           Gia hạn
         </button>
         <button
           type="button"
           onClick={() => onCheckout(mica)}
-          className="flex-1 h-8 rounded-lg bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521] text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+          className="flex-1 h-8 rounded-md bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521] text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
         >
           Thanh toán
         </button>
@@ -208,7 +209,7 @@ export function MicaCard({
         <button
           type="button"
           onClick={() => onCancel(mica)}
-          className="h-8 px-2.5 rounded-lg text-[#B42E2E] hover:bg-[#FDF0F0] text-xs font-semibold transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer shrink-0"
+          className="h-8 px-2.5 rounded-md text-[#B42E2E] hover:bg-[#FDF0F0] text-xs font-semibold transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer shrink-0"
         >
           Hủy
         </button>

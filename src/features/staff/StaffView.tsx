@@ -649,27 +649,27 @@ export function StaffView() {
         </div>
       </div>
 
-      {/* Staff & Payroll KPI Strip */}
+      {/* Staff & Payroll KPI Strip — unified hairline-divided bar (no redundant helper copy) */}
       {overview && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-[#DCE0DB] bg-white p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-[#4A544E]">
-              <span>Nhân viên đang hoạt động</span>
-              <span className="font-semibold text-[#244736] tabular-nums">
-                {overview.currently_working_count} đang làm
+        <section
+          aria-label="Tổng quan nhân sự và lương"
+          className="rounded-xl border border-[#DCDCD3] bg-[#E8E7E0] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px overflow-hidden"
+        >
+          <div className="bg-white px-5 py-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#4A544E]">
+              <span>Tổng nhân viên</span>
+              <span className="font-semibold text-[#244736] tabular-nums whitespace-nowrap">
+                {overview.currently_working_count} đang trong ca
               </span>
             </div>
             <div className="mt-2.5 text-[28px] leading-none font-bold text-[#1E2521] tabular-nums">
               {overview.active_staff_count}
             </div>
-            <div className="mt-2 text-xs text-[#4A544E]">
-              Tài khoản nhân viên đang làm việc
-            </div>
           </div>
 
-          <div className="rounded-2xl border border-[#DCE0DB] bg-white p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-[#4A544E]">
-              <span>Tổng giờ làm {formatMonthVN(periodMonth)}</span>
+          <div className="bg-white px-5 py-4 flex flex-col justify-between">
+            <div className="text-xs font-medium text-[#4A544E]">
+              Tổng giờ làm {formatMonthVN(periodMonth)}
             </div>
             <div className="mt-2.5 text-[28px] leading-none font-bold text-[#1E2521] tabular-nums">
               {overview.total_work_hours.toLocaleString('vi-VN', {
@@ -678,42 +678,44 @@ export function StaffView() {
               })}{' '}
               <span className="text-base font-medium text-[#4A544E]">giờ</span>
             </div>
-            <div className="mt-2 text-xs text-[#4A544E]">
-              Tính theo các ca đã hoàn thành
-            </div>
           </div>
 
-          <div className="rounded-2xl border border-[#DCE0DB] bg-white p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-[#4A544E]">
-              <span>Chi phí lương {formatMonthVN(periodMonth)}</span>
+          <div className="bg-white px-5 py-4 flex flex-col justify-between">
+            <div className="text-xs font-medium text-[#4A544E]">
+              Chi phí lương {formatMonthVN(periodMonth)}
             </div>
             <div className="mt-2.5 text-[28px] leading-none font-bold text-[#244736] tabular-nums">
               {formatVND(overview.total_pay_vnd)}
             </div>
-            <div className="mt-2 text-xs text-[#4A544E] tabular-nums">
-              Đã thanh toán {overview.paid_count} / Đã chốt {overview.confirmed_count} / Chưa chốt {overview.unconfirmed_count}
+            <div className="mt-2 text-xs text-[#5A645E] tabular-nums">
+              {overview.paid_count} đã trả, {overview.confirmed_count} đã chốt,{' '}
+              {overview.unconfirmed_count} chưa chốt
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#DCE0DB] bg-white p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-[#4A544E]">
-              <span>Ca thiếu dữ liệu cần kiểm tra</span>
+          <div className="bg-white px-5 py-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#4A544E]">
+              <span>Ca thiếu giờ làm</span>
               {overview.needs_review_count > 0 && (
-                <span className="rounded-md bg-[#FDF0F0] px-2 py-0.5 font-semibold text-[#B02A2A]">
+                <span className="rounded-md bg-[#FDF0F0] px-2 py-0.5 font-semibold text-[#B02A2A] whitespace-nowrap">
                   Cần xác nhận
                 </span>
               )}
             </div>
-            <div className="mt-2.5 text-[28px] leading-none font-bold text-[#1E2521] tabular-nums">
+            <div
+              className={`mt-2.5 text-[28px] leading-none font-bold tabular-nums ${
+                overview.needs_review_count > 0 ? 'text-[#B02A2A]' : 'text-[#1E2521]'
+              }`}
+            >
               {overview.needs_review_count}
             </div>
-            <div className="mt-2 text-xs text-[#4A544E]">
-              {overview.needs_review_count > 0
-                ? 'Chưa tính vào giờ công cho tới khi duyệt'
-                : 'Tất cả ca chấm công đều đầy đủ'}
-            </div>
+            {overview.needs_review_count > 0 && (
+              <div className="mt-2 text-xs text-[#8E2525]">
+                Chưa tính lương cho đến khi xác nhận
+              </div>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Navigation Tabs + Period Filters */}
