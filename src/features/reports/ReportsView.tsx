@@ -533,23 +533,32 @@ export function ReportsView() {
                   const activeRow =
                     chartMeta.rows.find((r) => r.key === inspectedBarKey) ?? null;
                   if (!activeRow) return null;
+                  const periodPrefix =
+                    dataset.period.type === 'daily'
+                      ? `Khung ${activeRow.label}`
+                      : dataset.period.type === 'yearly'
+                        ? activeRow.label.replace(/^T(\d+)$/, 'Tháng $1')
+                        : `Ngày ${activeRow.label}`;
                   return (
-                    <div className="rounded-lg bg-[#F7F7F4] border border-[#E4E6E1] px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+                    <div className="rounded-md bg-[#F7F7F4] border border-[#E4E6E1] px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
                       <span className="font-semibold text-[#1E2521]">
-                        {dataset.period.type === 'daily'
-                          ? `Khung ${activeRow.label}`
-                          : activeRow.label}
-                      </span>
-                      <span className="text-[#5A645E]">
-                        Thu <strong className="text-[#1E2521]">{formatVND(activeRow.collected_vnd)}</strong>
+                        {periodPrefix}
                       </span>
                       {activeRow.refunded_vnd > 0 && (
-                        <span className="text-[#B42E2E]">
-                          Hoàn -{formatVND(activeRow.refunded_vnd)}
-                        </span>
+                        <>
+                          <span className="text-[#5A645E]">
+                            Thu <strong className="text-[#1E2521]">{formatVND(activeRow.collected_vnd)}</strong>
+                          </span>
+                          <span className="text-[#B42E2E]">
+                            Hoàn -{formatVND(activeRow.refunded_vnd)}
+                          </span>
+                        </>
                       )}
                       <span className="text-[#315C48] font-semibold">
-                        Thực {formatVND(activeRow.net_vnd)} ({activeRow.tx_count} GD)
+                        Thực thu {formatVND(activeRow.net_vnd)}
+                      </span>
+                      <span className="text-[#5A645E]">
+                        ({activeRow.tx_count} giao dịch)
                       </span>
                     </div>
                   );
