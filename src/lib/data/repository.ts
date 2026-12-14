@@ -15,9 +15,7 @@ import {
   ExtendSessionInput,
   StartSessionInput,
 } from '@/lib/schemas';
-import { mockEngine } from '@/lib/mock/service';
-import { isSupabaseMode } from '@/lib/supabase/config';
-import { clearStaffSession } from '@/lib/auth/staffAuth';
+import { notifyAuthExpired } from '@/lib/data/operationsRepository';
 import { serverClock } from '@/lib/time';
 
 export type EnrichedSessionRow = Session & {
@@ -44,10 +42,10 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   });
 
   if (res.status === 401) {
-    clearStaffSession();
+    notifyAuthExpired();
     const errBody = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(
-      errBody.error ?? 'Phiên đăng nhập quầy đã hết hạn. Vui lòng đăng nhập lại.'
+      errBody.error ?? 'Thời gian đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
     );
   }
 
@@ -60,17 +58,10 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Unified Dual-Mode Data Repository.
- * - Uses Supabase PostgreSQL (via Next.js server API routes + RPCs) when NEXT_PUBLIC_SUPABASE_URL is set.
- * - Automatically falls back to localStorage Mock Data when no Supabase env is set or NEXT_PUBLIC_DATA_SOURCE=mock.
+ * Supabase-backed Data Repository (via Next.js Server API Routes & Postgres RPCs).
  */
 export const dataRepository = {
-  isSupabase(): boolean {
-    return isSupabaseMode();
-  },
-
   async syncServerClock(): Promise<void> {
-    if (!isSupabaseMode()) return;
     try {
       const res = await fetch('/api/time', { cache: 'no-store' });
       if (!res.ok) return;
@@ -87,9 +78,6 @@ export const dataRepository = {
     autoCheckedOutMicas: string[];
     newlyWarnedMicas: string[];
   }> {
-    if (!isSupabaseMode()) {
-      return mockEngine.runAutoMaintenanceTick();
-    }
     const res = await apiFetch<{
       serverTime?: string;
       autoCheckedOutMicas: string[];
@@ -106,9 +94,6 @@ export const dataRepository = {
   },
 
   async getDashboardMicas(): Promise<DashboardMica[]> {
-    if (!isSupabaseMode()) {
-      return mockEngine.getDashboardMicas();
-    }
     const res = await apiFetch<{ micas: DashboardMica[] }>('/api/micas', {
       cache: 'no-store',
     });
@@ -116,9 +101,6 @@ export const dataRepository = {
   },
 
   async getSessionDetail(sessionId: string): Promise<SessionDetailData | null> {
-    if (!isSupabaseMode()) {
-      return mockEngine.getSessionDetail(sessionId);
-    }
     const res = await apiFetch<{ detail: SessionDetailData | null }>(
       `/api/sessions/${encodeURIComponent(sessionId)}`,
       { cache: 'no-store' }
@@ -127,9 +109,6 @@ export const dataRepository = {
   },
 
   async startSession(input: StartSessionInput): Promise<StartSessionResult> {
-    if (!isSupabaseMode()) {
-      return mockEngine.startSession(input);
-    }
     return apiFetch<StartSessionResult>('/api/sessions/start', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -137,9 +116,6 @@ export const dataRepository = {
   },
 
   async extendSession(input: ExtendSessionInput): Promise<ExtendSessionResult> {
-    if (!isSupabaseMode()) {
-      return mockEngine.extendSession(input);
-    }
     return apiFetch<ExtendSessionResult>('/api/sessions/extend', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -147,9 +123,6 @@ export const dataRepository = {
   },
 
   async checkoutSession(input: CheckoutSessionInput): Promise<Session> {
-    if (!isSupabaseMode()) {
-      return mockEngine.checkoutSession(input);
-    }
     return apiFetch<Session>('/api/sessions/checkout', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -157,9 +130,6 @@ export const dataRepository = {
   },
 
   async cancelSession(input: CancelSessionInput): Promise<CancelSessionResult> {
-    if (!isSupabaseMode()) {
-      return mockEngine.cancelSession(input);
-    }
     return apiFetch<CancelSessionResult>('/api/sessions/cancel', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -172,9 +142,6 @@ export const dataRepository = {
     toIso?: string;
     search?: string;
   }): Promise<EnrichedSessionRow[]> {
-    if (!isSupabaseMode()) {
-      return mockEngine.listSessions(filters);
-    }
     const qs = new URLSearchParams();
     if (filters?.status) qs.set('status', filters.status);
     if (filters?.fromIso) qs.set('fromIso', filters.fromIso);
@@ -193,9 +160,6 @@ export const dataRepository = {
     toIso?: string;
     search?: string;
   }): Promise<TransactionWithReceipt[]> {
-    if (!isSupabaseMode()) {
-      return mockEngine.listTransactions(filters);
-    }
     const qs = new URLSearchParams();
     if (filters?.paymentMethod) qs.set('paymentMethod', filters.paymentMethod);
     if (filters?.fromIso) qs.set('fromIso', filters.fromIso);
@@ -216,9 +180,6 @@ export const dataRepository = {
     refunds: ReportRefundRecord[];
     serverTime?: string;
   }> {
-    if (!isSupabaseMode()) {
-      return mockEngine.queryReportRecords(fromIso, toExclusiveIso);
-    }
     const qs = new URLSearchParams({ fromIso, toExclusiveIso });
     const res = await apiFetch<{
       transactions: TransactionWithReceipt[];
@@ -233,14 +194,10 @@ export const dataRepository = {
   },
 
   async getReceiptByToken(token: string): Promise<Receipt | null> {
-    if (!isSupabaseMode()) {
-      return mockEngine.getReceiptByToken(token);
-    }
     const res = await fetch(`/api/receipts/${encodeURIComponent(token)}`, {
       cache: 'no-store',
     });
-    if (res.status === 404) return null;
-    if (!res.ok) return null;
+    if (res.status === 404 || !res.ok) return null;
     const body = (await res.json()) as { receipt?: Receipt | null };
     return body.receipt ?? null;
   },

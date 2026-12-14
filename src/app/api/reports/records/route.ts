@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireStaffAuthResponse } from '@/lib/auth/serverAuth';
+import { requireOwner } from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { Receipt, Refund, Transaction } from '@/types/database';
@@ -7,10 +7,11 @@ import { Receipt, Refund, Transaction } from '@/types/database';
 /**
  * Fetches exact [fromIso, toExclusiveIso) transactions (by paid_at) & refunds (by refunded_at)
  * from Supabase PostgreSQL so Dashboard Reports & all 4 Excel templates reconcile 100%.
+ * Strictly Owner-only (Staff cannot access financial revenue reports).
  */
 export async function GET(request: Request) {
-  const authError = await requireStaffAuthResponse();
-  if (authError) return authError;
+  const auth = await requireOwner();
+  if (auth.error) return auth.error;
 
   try {
     const { searchParams } = new URL(request.url);

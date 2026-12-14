@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireStaffAuthResponse } from '@/lib/auth/serverAuth';
+import { requireAuth } from '@/lib/auth/serverAuth';
 import { cancelSessionSchema } from '@/lib/schemas';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 
 export async function POST(request: Request) {
-  const authError = await requireStaffAuthResponse();
-  if (authError) return authError;
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
 
   try {
     const raw = await request.json();
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       p_has_refund: input.has_refund,
       p_refund_amount_vnd: input.has_refund ? (input.refund_amount_vnd ?? 0) : 0,
       p_refund_note: input.refund_note ?? null,
+      p_actor_label: auth.user.full_name,
     });
 
     if (error) return jsonError(error, 'Không thể hủy phiên.', 400);

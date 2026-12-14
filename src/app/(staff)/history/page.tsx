@@ -1,6 +1,5 @@
-import React from 'react';
-import { HistoryView } from '@/features/payments/HistoryView';
+import { redirect } from 'next/navigation';
 
 export default function HistoryPage() {
-  return <HistoryView />;
+  redirect('/dashboard?tab=history');
 }

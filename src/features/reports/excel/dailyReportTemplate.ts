@@ -32,7 +32,7 @@ export function buildDailyReportWorkbook(
   workbook: ExcelJS.Workbook,
   dataset: ReportDataset
 ) {
-  const ws = workbook.addWorksheet('Daily_Overview');
+  const ws = workbook.addWorksheet('TongQuanNgay');
   const totalCols = 11; // A..K
   const s = dataset.summary;
   const p = s.package_stats;
@@ -45,7 +45,7 @@ export function buildDailyReportWorkbook(
   // ==================== PAGE 1 (Rows 1..28, ~498pt) ====================
   applyReportBanner(ws, {
     totalCols,
-    reportTitle: 'DAILY BUSINESS REPORT',
+    reportTitle: 'BÁO CÁO DOANH THU NGÀY',
     periodText: `Ngày ${dataset.periodDisplayWithStatus}`,
     generatedText: formatExcelDateTimeHCM(dataset.generatedAtIso),
     isIncompletePeriod: dataset.isIncompletePeriod,
@@ -53,7 +53,7 @@ export function buildDailyReportWorkbook(
   ws.getRow(3).height = 6;
 
   // 2×3 Executive Summary KPIs
-  applySectionHeader(ws, 4, 1, totalCols, 'I. TỔNG QUAN DOANH THU NGÀY (EXECUTIVE SUMMARY)');
+  applySectionHeader(ws, 4, 1, totalCols, 'I. TỔNG QUAN DOANH THU NGÀY');
   applyKpiBox(ws, {
     startRow: 5,
     startCol: 1,
@@ -193,7 +193,7 @@ export function buildDailyReportWorkbook(
     { isTotal: true }
   );
 
-  applySectionHeader(ws, 11, 7, 11, 'III. HIỆU QUẢ GÓI 2 TIẾNG & 4 TIẾNG');
+  applySectionHeader(ws, 11, 7, 11, 'III. HIỆU QUẢ CÁC GÓI DỊCH VỤ (1H · 2H · 3H)');
   styleTableHeader(
     ws,
     12,
@@ -202,65 +202,77 @@ export function buildDailyReportWorkbook(
     ['left', 'right', 'right', 'right', 'right']
   );
 
+  const total1h = p.initial_1h + p.extension_1h;
   const total2h = p.initial_2h + p.extension_2h;
-  const total4h = p.initial_4h + p.extension_4h;
+  const total3h = p.initial_3h + p.extension_3h;
 
   styleDataRow(
     ws,
     13,
     7,
-    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(H13:I13)', total2h), p.revenue_2h_vnd],
+    ['Gói 1 tiếng', p.initial_1h, p.extension_1h, formulaVal('SUM(H13:I13)', total1h), p.revenue_1h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     14,
     7,
-    ['Gói 4 tiếng', p.initial_4h, p.extension_4h, formulaVal('SUM(H14:I14)', total4h), p.revenue_4h_vnd],
+    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(H14:I14)', total2h), p.revenue_2h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       striped: true,
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     15,
     7,
+    ['Gói 3 tiếng', p.initial_3h, p.extension_3h, formulaVal('SUM(H15:I15)', total3h), p.revenue_3h_vnd],
+    {
+      alignments: ['left', 'right', 'right', 'right', 'right'],
+      numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
+      rowHeight: 18,
+    }
+  );
+  styleDataRow(
+    ws,
+    16,
+    7,
     [
       'Tổng cộng',
-      formulaVal('SUM(H13:H14)', s.initial_count),
-      formulaVal('SUM(I13:I14)', s.extension_count),
-      formulaVal('SUM(J13:J14)', total2h + total4h),
-      formulaVal('SUM(K13:K14)', s.total_collected_vnd),
+      formulaVal('SUM(H13:H15)', s.initial_count),
+      formulaVal('SUM(I13:I15)', s.extension_count),
+      formulaVal('SUM(J13:J15)', total1h + total2h + total3h),
+      formulaVal('SUM(K13:K15)', s.total_collected_vnd),
     ],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       isTotal: true,
-      rowHeight: 21,
+      rowHeight: 20,
     }
   );
 
   styleKeyValueRow(ws, {
-    rowIdx: 16,
+    rowIdx: 17,
     labelStartCol: 7,
     labelEndCol: 9,
     valStartCol: 10,
     valEndCol: 11,
     label: 'Tỷ lệ gia hạn (Gia hạn / Mua ban đầu)',
-    value: s.extension_rate !== null ? formulaVal('I15/H15', s.extension_rate) : '-',
+    value: s.extension_rate !== null ? formulaVal('I16/H16', s.extension_rate) : '-',
     numFmt: s.extension_rate !== null ? NUM_FMT.PCT : undefined,
-    rowHeight: 19,
+    rowHeight: 18,
   });
-  ws.mergeCells(17, 7, 17, 11);
-  ws.getRow(17).height = 15;
-  const extNote = ws.getCell(17, 7);
+  ws.mergeCells(18, 7, 18, 11);
+  ws.getRow(18).height = 14;
+  const extNote = ws.getCell(18, 7);
   extNote.value = '* Tỷ lệ tính theo giao dịch, không phải tỷ lệ khách quay lại.';
   extNote.font = {
     name: FONT_FAMILY,
@@ -270,11 +282,11 @@ export function buildDailyReportWorkbook(
   };
   extNote.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  ws.getRow(18).height = 6;
+  ws.getRow(19).height = 6;
 
-  // Hourly Activity Bar Chart (Rows 19..28 -> 9 chart rows × 18pt = 162pt)
-  applySectionHeader(ws, 19, 1, totalCols, 'IV. DOANH THU THEO KHUNG GIỜ (00:00 – 23:00)');
-  for (let r = 20; r <= 28; r++) {
+  // Hourly Activity Bar Chart (Rows 20..29 -> 9 chart rows × 18pt = 162pt)
+  applySectionHeader(ws, 20, 1, totalCols, 'IV. DOANH THU THEO KHUNG GIỜ (00:00 – 23:00)');
+  for (let r = 21; r <= 29; r++) {
     ws.getRow(r).height = 18;
   }
   const hourlyChart = renderBarChartPng({
@@ -288,16 +300,16 @@ export function buildDailyReportWorkbook(
   if (hourlyChart) {
     const imgId = workbook.addImage({ base64: hourlyChart, extension: 'png' });
     ws.addImage(imgId, {
-      tl: { col: 0.05, row: 19.15 },
+      tl: { col: 0.05, row: 20.15 },
       ext: { width: 900, height: 170 },
     });
   }
 
-  // Explicit Page Break -> Page 2 starts cleanly at Row 29
-  ws.getRow(28).addPageBreak();
+  // Explicit Page Break -> Page 2 starts cleanly at Row 30
+  ws.getRow(29).addPageBreak();
 
-  // ==================== PAGE 2 (Rows 29..56, ~480pt) ====================
-  const p2Start = 29;
+  // ==================== PAGE 2 (Rows 30..57) ====================
+  const p2Start = 30;
   const hourRowH = 16.5;
 
   applySectionHeader(ws, p2Start, 1, 5, 'V. BẢNG PHÂN TÍCH THEO KHUNG GIỜ');
@@ -412,7 +424,7 @@ export function buildDailyReportWorkbook(
     ws,
     footerRow,
     totalCols,
-    `Cà Phê Học Bài | Daily Business Report (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với sheet Transactions & Refunds.`
+    `Cà Phê Học Bài | Báo cáo doanh thu ngày (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với trang Chi tiết giao dịch & Chi tiết hoàn tiền.`
   );
   ws.getRow(footerRow).height = 16;
 

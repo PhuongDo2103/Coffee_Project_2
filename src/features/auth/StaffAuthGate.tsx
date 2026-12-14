@@ -1,113 +1,103 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import {
-  clearStaffSession,
-  getActiveStaffSession,
-  subscribeStaffAuth,
-} from '@/lib/auth/staffAuth';
-import { isSupabaseMode } from '@/lib/supabase/config';
-import { serverClock } from '@/lib/time';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { PublicUser } from '@/types/operations';
+import { AUTH_EXPIRED_EVENT } from '@/lib/data/operationsRepository';
 import { StaffLoginScreen } from './StaffLoginScreen';
+
+interface AuthContextValue {
+  user: PublicUser;
+  isOwner: boolean;
+  logout: () => Promise<void>;
+  refreshSession: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside StaffAuthGate');
+  }
+  return ctx;
+}
 
 export function StaffAuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<'checking' | 'locked' | 'authenticated'>('checking');
+  const [user, setUser] = useState<PublicUser | null>(null);
   const [expiredNotice, setExpiredNotice] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    const useServerCookie = isSupabaseMode();
-
-    const checkAuth = async (notifyIfExpired: boolean) => {
-      if (useServerCookie) {
-        try {
-          const res = await fetch('/api/auth/session', {
-            credentials: 'same-origin',
-            cache: 'no-store',
-          });
-          if (!active) return;
-          const body = (await res.json().catch(() => ({}))) as {
-            authenticated?: boolean;
-          };
-          if (body.authenticated) {
-            setStatus('authenticated');
-            setExpiredNotice(false);
-          } else {
-            setStatus((prev) => {
-              if (notifyIfExpired && prev === 'authenticated') {
-                setExpiredNotice(true);
-              }
-              return 'locked';
-            });
-          }
-        } catch {
-          // Keep current state on transient network drop when already authenticated
-          if (!active) return;
-          setStatus((prev) => (prev === 'checking' ? 'locked' : prev));
-        }
-        return;
-      }
-
-      const session = getActiveStaffSession(serverClock.nowMs());
-      if (session) {
+  const checkSession = useCallback(async (notifyIfExpired: boolean) => {
+    try {
+      const res = await fetch('/api/auth/session', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        authenticated?: boolean;
+        user?: PublicUser | null;
+      };
+      if (res.ok && body.authenticated && body.user) {
+        setUser(body.user);
         setStatus('authenticated');
         setExpiredNotice(false);
-      } else {
-        setStatus((prev) => {
-          if (notifyIfExpired && prev === 'authenticated') {
-            setExpiredNotice(true);
-          }
-          return 'locked';
-        });
+        return;
       }
-    };
+    } catch {
+      // Fall through to locked state if session check fails
+    }
 
-    void checkAuth(false);
-
-    const unsubscribe = subscribeStaffAuth(() => {
-      if (useServerCookie) {
-        // Explicit logout or 401 handler called clearStaffSession()
-        void checkAuth(false);
-      } else {
-        const session = getActiveStaffSession(serverClock.nowMs());
-        setStatus(session ? 'authenticated' : 'locked');
-        if (session) setExpiredNotice(false);
+    setUser(null);
+    setStatus((prev) => {
+      if (notifyIfExpired && prev === 'authenticated') {
+        setExpiredNotice(true);
       }
+      return 'locked';
     });
+  }, []);
 
-    // Periodically check exact 00:00 VN boundary while tab stays open
+  useEffect(() => {
+    void checkSession(false);
+
+    const onExpired = () => {
+      setUser(null);
+      setExpiredNotice(true);
+      setStatus('locked');
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+
     const intervalId = window.setInterval(() => {
-      void checkAuth(true);
-    }, useServerCookie ? 60_000 : 15_000);
+      void checkSession(true);
+    }, 30_000);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        void checkAuth(true);
+        void checkSession(true);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      active = false;
-      unsubscribe();
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [checkSession]);
 
   if (status === 'checking') {
     return (
       <div className="min-h-screen bg-[#ECEAE2] flex items-center justify-center p-4">
-        <div className="text-sm text-[#5A645E]">Đang kiểm tra phiên làm việc…</div>
+        <div className="text-sm text-[#5A645E]">Đang kiểm tra đăng nhập…</div>
       </div>
     );
   }
 
-  if (status === 'locked') {
+  if (status === 'locked' || !user) {
     return (
       <StaffLoginScreen
         expiredNotice={expiredNotice}
-        onAuthenticated={() => {
+        onAuthenticated={(loggedInUser) => {
+          setUser(loggedInUser);
           setExpiredNotice(false);
           setStatus('authenticated');
         }}
@@ -115,9 +105,30 @@ export function StaffAuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
-}
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch {
+      // Proceed with local lock even if offline
+    }
+    setUser(null);
+    setExpiredNotice(false);
+    setStatus('locked');
+  };
 
-export function logoutStaff(): void {
-  clearStaffSession();
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isOwner: user.role === 'owner',
+        logout,
+        refreshSession: () => checkSession(false),
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }

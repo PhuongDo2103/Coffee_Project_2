@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { Calendar, FileSpreadsheet, QrCode, Search } from 'lucide-react';
+import Link from 'next/link';
+import { Calendar, FileSpreadsheet, Lock, QrCode } from 'lucide-react';
+import { useAuth } from '@/features/auth/StaffAuthGate';
 import { Receipt } from '@/types/database';
 import {
   formatDateTimeHCM,
@@ -32,6 +34,7 @@ const YEAR_OPTIONS = [2025, 2026, 2027];
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function ReportsView() {
+  const { isOwner } = useAuth();
   const todayKey = useMemo(() => getHCMDateKey(serverClock.nowDate()), []);
   const defaultYear = Number(todayKey.slice(0, 4)) || 2026;
   const defaultMonth = Number(todayKey.slice(5, 7)) || 12;
@@ -88,6 +91,7 @@ export function ReportsView() {
   const { data: dataset, isLoading } = useQuery({
     queryKey: ['report_dataset', activePeriod],
     queryFn: () => fetchReportDataset(activePeriod),
+    enabled: isOwner,
   });
 
   const chartMeta = useMemo<{
@@ -150,16 +154,40 @@ export function ReportsView() {
     paymentTotal > 0 ? Math.round(((s?.cash_vnd ?? 0) / paymentTotal) * 100) : 0;
   const transferPct = paymentTotal > 0 ? 100 - cashPct : 0;
 
+  if (!isOwner) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-[#DCE0DB] bg-white p-6 text-center space-y-3 mt-8">
+        <div className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FDF0F0] text-[#B02A2A]">
+          <Lock className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <h1 className="text-lg font-semibold text-[#1E2521]">
+          Chức năng dành riêng cho Chủ quán
+        </h1>
+        <p className="text-sm text-[#5A645E]">
+          Tài khoản nhân viên không có quyền truy cập Báo cáo doanh thu và xuất dữ liệu tài chính.
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center justify-center rounded-xl bg-[#244736] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D3A2C]"
+          >
+            Quay lại Quản lý thẻ
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
-            Báo cáo doanh thu
+            Doanh thu
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#5A645E]">
-            Theo dõi doanh thu, giao dịch và hoàn tiền.
+            Theo dõi doanh thu, giao dịch, hoàn tiền và xuất báo cáo Excel.
           </p>
         </div>
 
@@ -204,7 +232,11 @@ export function ReportsView() {
             <input
               type="date"
               value={draftDate}
-              onChange={(e) => setDraftDate(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setDraftDate(next);
+                if (next) setActivePeriod({ type: 'daily', date: next });
+              }}
               aria-label="Chọn ngày báo cáo"
               className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none tabular-nums"
             />
@@ -214,7 +246,11 @@ export function ReportsView() {
             <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-1.5">
               <select
                 value={draftMonth}
-                onChange={(e) => setDraftMonth(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextMonth = Number(e.target.value);
+                  setDraftMonth(nextMonth);
+                  setActivePeriod({ type: 'monthly', year: draftYear, month: nextMonth });
+                }}
                 aria-label="Chọn tháng"
                 className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
               >
@@ -226,7 +262,11 @@ export function ReportsView() {
               </select>
               <select
                 value={draftYear}
-                onChange={(e) => setDraftYear(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextYear = Number(e.target.value);
+                  setDraftYear(nextYear);
+                  setActivePeriod({ type: 'monthly', year: nextYear, month: draftMonth });
+                }}
                 aria-label="Chọn năm"
                 className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
               >
@@ -242,7 +282,11 @@ export function ReportsView() {
           {draftMode === 'yearly' && (
             <select
               value={draftYear}
-              onChange={(e) => setDraftYear(Number(e.target.value))}
+              onChange={(e) => {
+                const nextYear = Number(e.target.value);
+                setDraftYear(nextYear);
+                setActivePeriod({ type: 'yearly', year: nextYear });
+              }}
               aria-label="Chọn năm báo cáo"
               className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none cursor-pointer"
             >
@@ -259,30 +303,32 @@ export function ReportsView() {
               <input
                 type="date"
                 value={draftFrom}
-                onChange={(e) => setDraftFrom(e.target.value)}
+                onChange={(e) => {
+                  const nextFrom = e.target.value;
+                  setDraftFrom(nextFrom);
+                  if (nextFrom && draftTo) {
+                    setActivePeriod({ type: 'custom', fromDate: nextFrom, toDate: draftTo });
+                  }
+                }}
                 aria-label="Từ ngày"
                 className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none tabular-nums"
               />
-              <span className="hidden sm:inline text-xs text-[#6C7670]">đến</span>
+              <span className="hidden sm:inline text-xs text-[#4A544E]">đến</span>
               <input
                 type="date"
                 value={draftTo}
-                onChange={(e) => setDraftTo(e.target.value)}
+                onChange={(e) => {
+                  const nextTo = e.target.value;
+                  setDraftTo(nextTo);
+                  if (draftFrom && nextTo) {
+                    setActivePeriod({ type: 'custom', fromDate: draftFrom, toDate: nextTo });
+                  }
+                }}
                 aria-label="Đến ngày"
                 className="w-full sm:w-auto h-9 rounded-lg border border-[#D7DBD4] bg-white px-2.5 text-sm font-medium text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none tabular-nums"
               />
             </div>
           )}
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            leftIcon={<Search className="h-3.5 w-3.5" aria-hidden="true" />}
-            className="w-full sm:w-auto shrink-0"
-          >
-            Xem báo cáo
-          </Button>
         </div>
       </form>
 
@@ -398,34 +444,40 @@ export function ReportsView() {
           <section className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[#EFEFE9] flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <h2 className="text-[15px] font-semibold text-[#1E2521]">
-                Hiệu quả gói 2 tiếng & 4 tiếng
+                Hiệu quả theo gói dịch vụ
               </h2>
-              <div className="text-xs text-[#5A645E] tabular-nums">
+              <div className="text-[13px] text-[#4A544E] tabular-nums">
                 Tỷ lệ gia hạn:{' '}
-                <strong className="font-semibold text-[#315C48]">
+                <strong className="font-semibold text-[#244736]">
                   {s.extension_rate !== null
-                    ? `${(s.extension_rate * 100).toFixed(1)}%`
+                    ? `${(s.extension_rate * 100).toFixed(1).replace('.', ',')}%`
                     : '-'}
                 </strong>{' '}
-                <span className="text-[#6C7670]">
-                  (tỷ lệ giao dịch, không phải khách quay lại)
+                <span className="text-[#4A544E]">
+                  (tính trên số lượt mua mới)
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#EFEFE9]">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#EFEFE9]">
               {[
                 {
-                  name: 'Gói 2 tiếng',
+                  name: 'Gói 1 tiếng (39k)',
+                  initial: s.package_stats.initial_1h,
+                  extension: s.package_stats.extension_1h,
+                  revenue: s.package_stats.revenue_1h_vnd,
+                },
+                {
+                  name: 'Gói 2 tiếng (59k)',
                   initial: s.package_stats.initial_2h,
                   extension: s.package_stats.extension_2h,
                   revenue: s.package_stats.revenue_2h_vnd,
                 },
                 {
-                  name: 'Gói 4 tiếng',
-                  initial: s.package_stats.initial_4h,
-                  extension: s.package_stats.extension_4h,
-                  revenue: s.package_stats.revenue_4h_vnd,
+                  name: 'Gói 3 tiếng (79k)',
+                  initial: s.package_stats.initial_3h,
+                  extension: s.package_stats.extension_3h,
+                  revenue: s.package_stats.revenue_3h_vnd,
                 },
               ].map((pkg) => (
                 <div
@@ -532,8 +584,8 @@ export function ReportsView() {
                       {chartMeta.rows.length <= 12 && val > 0 && (
                         <span className="text-[10px] font-semibold text-[#1E2521] tabular-nums mb-1">
                           {val >= 1_000_000
-                            ? `${(val / 1_000_000).toFixed(1)}M`
-                            : `${Math.round(val / 1000)}k`}
+                            ? `${(val / 1_000_000).toFixed(1).replace('.', ',')}tr`
+                            : `${Math.round(val / 1000)}N`}
                         </span>
                       )}
                       <motion.div
@@ -639,7 +691,7 @@ export function ReportsView() {
                 <span>Tỷ lệ hoàn tiền</span>
                 <span className="font-semibold text-[#1F2622] tabular-nums">
                   {s.refund_rate !== null
-                    ? `${(s.refund_rate * 100).toFixed(1)}%`
+                    ? `${(s.refund_rate * 100).toFixed(1).replace('.', ',')}%`
                     : '-'}
                 </span>
               </div>
@@ -689,7 +741,7 @@ export function ReportsView() {
                             <td className="py-3 px-4 font-mono text-xs font-semibold text-[#1F2622]">
                               {tx.tx_code}
                               <span className="block font-sans font-normal text-[11px] text-[#626B66]">
-                                Mica {tx.mica_code}
+                                Thẻ {tx.mica_code}
                               </span>
                             </td>
                             <td className="py-3 px-4 text-xs text-[#3C4540] tabular-nums">
@@ -741,7 +793,7 @@ export function ReportsView() {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-[15px] text-[#1F2622] tabular-nums">
-                                Mica {tx.mica_code}
+                                Thẻ {tx.mica_code}
                               </span>
                               <StatusBadge kind={tx.type} />
                             </div>
@@ -811,7 +863,7 @@ export function ReportsView() {
                       <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
                         <th className="py-3 px-4">Mã hoàn tiền</th>
                         <th className="py-3 px-4">Mã GD gốc</th>
-                        <th className="py-3 px-4">Thẻ mica</th>
+                        <th className="py-3 px-4">Thẻ</th>
                         <th className="py-3 px-4">Thời điểm hoàn</th>
                         <th className="py-3 px-4">Lý do / Ghi chú</th>
                         <th className="py-3 px-4 text-right">Số tiền hoàn</th>
@@ -827,7 +879,7 @@ export function ReportsView() {
                             {ref.tx_code}
                           </td>
                           <td className="py-3 px-4 text-xs font-medium text-[#1E2521] tabular-nums">
-                            Mica {ref.mica_code}
+                            Thẻ {ref.mica_code}
                           </td>
                           <td className="py-3 px-4 text-xs text-[#3C4540] tabular-nums">
                             {formatDateTimeHCM(ref.refunded_at)}
@@ -851,7 +903,7 @@ export function ReportsView() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <span className="block font-bold text-[15px] text-[#1E2521] tabular-nums leading-tight">
-                            Mica {ref.mica_code}
+                            Thẻ {ref.mica_code}
                           </span>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#5A645E]">
                             <span>{ref.refund_code}</span>

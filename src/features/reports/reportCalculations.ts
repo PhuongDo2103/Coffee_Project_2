@@ -38,12 +38,15 @@ export interface TimeBucketRow {
 }
 
 export interface PackageStats {
+  initial_1h: number;
+  extension_1h: number;
+  revenue_1h_vnd: number;
   initial_2h: number;
   extension_2h: number;
   revenue_2h_vnd: number;
-  initial_4h: number;
-  extension_4h: number;
-  revenue_4h_vnd: number;
+  initial_3h: number;
+  extension_3h: number;
+  revenue_3h_vnd: number;
 }
 
 export interface ReportSummary {
@@ -100,17 +103,17 @@ const WEEKDAY_LABELS = [
 export function getReportFileName(period: ReportPeriodSpec): string {
   switch (period.type) {
     case 'daily':
-      return `CoffeeTime_Daily_Report_${period.date}.xlsx`;
+      return `CaPheHocBai_BaoCaoNgay_${period.date}.xlsx`;
     case 'monthly': {
       const mm = String(period.month).padStart(2, '0');
-      return `CoffeeTime_Monthly_Report_${period.year}-${mm}.xlsx`;
+      return `CaPheHocBai_BaoCaoThang_${period.year}-${mm}.xlsx`;
     }
     case 'yearly':
-      return `CoffeeTime_Yearly_Report_${period.year}.xlsx`;
+      return `CaPheHocBai_BaoCaoNam_${period.year}.xlsx`;
     case 'custom': {
       const safeFrom = period.fromDate <= period.toDate ? period.fromDate : period.toDate;
       const safeTo = period.toDate >= period.fromDate ? period.toDate : period.fromDate;
-      return `CoffeeTime_Custom_Report_${safeFrom}_to_${safeTo}.xlsx`;
+      return `CaPheHocBai_BaoCaoTuyChon_${safeFrom}_den_${safeTo}.xlsx`;
     }
   }
 }
@@ -186,12 +189,15 @@ export function buildReportDataset(params: {
   let transfer_count = 0;
 
   const package_stats: PackageStats = {
+    initial_1h: 0,
+    extension_1h: 0,
+    revenue_1h_vnd: 0,
     initial_2h: 0,
     extension_2h: 0,
     revenue_2h_vnd: 0,
-    initial_4h: 0,
-    extension_4h: 0,
-    revenue_4h_vnd: 0,
+    initial_3h: 0,
+    extension_3h: 0,
+    revenue_3h_vnd: 0,
   };
 
   const activeDayKeys = new Set<string>();
@@ -208,14 +214,18 @@ export function buildReportDataset(params: {
       transfer_count += 1;
     }
 
-    if (tx.package_code === '2h') {
+    if (tx.package_code === '1h') {
+      package_stats.revenue_1h_vnd += tx.amount_vnd;
+      if (tx.type === 'initial') package_stats.initial_1h += 1;
+      else package_stats.extension_1h += 1;
+    } else if (tx.package_code === '2h') {
       package_stats.revenue_2h_vnd += tx.amount_vnd;
       if (tx.type === 'initial') package_stats.initial_2h += 1;
       else package_stats.extension_2h += 1;
-    } else if (tx.package_code === '4h') {
-      package_stats.revenue_4h_vnd += tx.amount_vnd;
-      if (tx.type === 'initial') package_stats.initial_4h += 1;
-      else package_stats.extension_4h += 1;
+    } else if (tx.package_code === '3h') {
+      package_stats.revenue_3h_vnd += tx.amount_vnd;
+      if (tx.type === 'initial') package_stats.initial_3h += 1;
+      else package_stats.extension_3h += 1;
     }
   }
 
@@ -225,8 +235,10 @@ export function buildReportDataset(params: {
   }
 
   const net_revenue_vnd = total_collected_vnd - total_refunded_vnd;
-  const initial_count = package_stats.initial_2h + package_stats.initial_4h;
-  const extension_count = package_stats.extension_2h + package_stats.extension_4h;
+  const initial_count =
+    package_stats.initial_1h + package_stats.initial_2h + package_stats.initial_3h;
+  const extension_count =
+    package_stats.extension_1h + package_stats.extension_2h + package_stats.extension_3h;
   const extension_rate = initial_count > 0 ? extension_count / initial_count : null;
   const refund_rate =
     total_collected_vnd > 0 ? total_refunded_vnd / total_collected_vnd : null;

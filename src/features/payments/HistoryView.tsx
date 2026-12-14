@@ -41,7 +41,7 @@ function getPresetBounds(preset: RangePreset): { fromIso?: string; toIso?: strin
   return { fromIso: startBounds.from, toIso: todayBounds.to };
 }
 
-export function HistoryView() {
+export function HistoryView({ embedded = false }: { embedded?: boolean }) {
   const [tab, setTab] = useState<HistoryTab>('sessions');
   const [rangePreset, setRangePreset] = useState<RangePreset>('7d');
   const [sessionStatus, setSessionStatus] = useState<
@@ -108,15 +108,17 @@ export function HistoryView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
-          Lịch sử
-        </h1>
-        <p className="mt-1 text-sm text-[#5A645E]">
-          Tra cứu phiên sử dụng, giao dịch thanh toán, hoàn tiền và mở lại phiếu QR.
-        </p>
-      </div>
+      {/* Header (omitted when embedded inside Quản lý thẻ) */}
+      {!embedded && (
+        <div>
+          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
+            Lịch sử thẻ
+          </h1>
+          <p className="mt-1 text-sm text-[#5A645E]">
+            Tra cứu lượt sử dụng, giao dịch thanh toán, hoàn tiền và mở lại phiếu QR.
+          </p>
+        </div>
+      )}
 
       {/* Top Tabs + Filters */}
       <div className="rounded-xl bg-white border border-[#E4E6E1] p-4 space-y-4">
@@ -128,7 +130,7 @@ export function HistoryView() {
             value={tab}
             onChange={setTab}
             options={[
-              { id: 'sessions', label: `Danh sách phiên (${sessions.length})` },
+              { id: 'sessions', label: `Lượt sử dụng (${sessions.length})` },
               { id: 'transactions', label: `Lịch sử giao dịch (${transactions.length})` },
             ]}
           />
@@ -145,8 +147,8 @@ export function HistoryView() {
               spellCheck={false}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã phiên, mã GD, mica…"
-              aria-label="Tìm mã phiên, mã giao dịch hoặc mã mica"
+              placeholder="Tìm mã lượt, mã GD, số thẻ…"
+              aria-label="Tìm mã lượt, mã giao dịch hoặc mã thẻ"
               className="w-full h-9 rounded-lg bg-[#F7F7F4] border border-[#E4E6E1] pl-9 pr-3 text-sm text-[#1E2521] placeholder:text-[#848E88] focus-visible:bg-white focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
             />
           </div>
@@ -191,7 +193,7 @@ export function HistoryView() {
                 [
                   { id: 'all', label: 'Tất cả' },
                   { id: 'active', label: 'Đang sử dụng' },
-                  { id: 'checked_out', label: 'Đã checkout' },
+                  { id: 'checked_out', label: 'Đã thanh toán' },
                   { id: 'cancelled', label: 'Đã hủy' },
                 ] as const
               ).map((s) => (
@@ -246,7 +248,7 @@ export function HistoryView() {
         <div className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden">
           {sessions.length === 0 ? (
             <div className="py-14 px-4 text-center text-sm text-[#5E6762]">
-              Không có phiên sử dụng nào trong khoảng thời gian đã chọn.
+              Không có lượt sử dụng nào trong khoảng thời gian đã chọn.
             </div>
           ) : (
             <>
@@ -254,10 +256,10 @@ export function HistoryView() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
-                      <th className="py-3.5 px-4">Mã phiên</th>
-                      <th className="py-3.5 px-4">Thẻ mica</th>
+                      <th className="py-3.5 px-4">Mã lượt</th>
+                      <th className="py-3.5 px-4">Thẻ</th>
                       <th className="py-3.5 px-4">Bắt đầu</th>
-                      <th className="py-3.5 px-4">Checkout / Hủy</th>
+                      <th className="py-3.5 px-4">Thanh toán / Hủy</th>
                       <th className="py-3.5 px-4">Hết hạn cuối</th>
                       <th className="py-3.5 px-4 text-right">Đã thu / Hoàn</th>
                       <th className="py-3.5 px-4">Trạng thái</th>
@@ -285,7 +287,7 @@ export function HistoryView() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#1E2521] tabular-nums">
-                          Mica {s.mica_code}
+                          Thẻ {s.mica_code}
                         </td>
                         <td className="py-3.5 px-4 text-xs text-[#3C4540] tabular-nums">
                           {formatDateTimeHCM(s.started_at)}
@@ -343,7 +345,7 @@ export function HistoryView() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <span className="block text-[15px] font-bold text-[#1F2622] tabular-nums leading-tight">
-                          Mica {s.mica_code}
+                          Thẻ {s.mica_code}
                         </span>
                         <span className="block font-mono text-[11px] text-[#626B66] mt-0.5 truncate">
                           {s.session_code}
@@ -410,8 +412,8 @@ export function HistoryView() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#ECEEE9] bg-[#F7F7F4] text-xs font-semibold text-[#5A645E]">
-                      <th className="py-3.5 px-4">Mã GD / Phiên</th>
-                      <th className="py-3.5 px-4">Thẻ mica</th>
+                      <th className="py-3.5 px-4">Mã GD / Lượt</th>
+                      <th className="py-3.5 px-4">Thẻ</th>
                       <th className="py-3.5 px-4">Loại & Gói</th>
                       <th className="py-3.5 px-4">Phương thức</th>
                       <th className="py-3.5 px-4">Thanh toán lúc</th>
@@ -436,7 +438,7 @@ export function HistoryView() {
                           </button>
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#1F2622] tabular-nums">
-                          Mica {tx.mica_code}
+                          Thẻ {tx.mica_code}
                         </td>
                         <td className="py-3.5 px-4">
                           <StatusBadge kind={tx.type} />
@@ -488,7 +490,7 @@ export function HistoryView() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-[#1F2622] tabular-nums">
-                            Mica {tx.mica_code}
+                            Thẻ {tx.mica_code}
                           </span>
                           <StatusBadge kind={tx.type} />
                         </div>

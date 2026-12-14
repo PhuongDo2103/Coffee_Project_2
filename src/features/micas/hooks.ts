@@ -51,7 +51,7 @@ export function useDashboardMicas() {
   return useQuery({
     queryKey: QUERY_KEYS.dashboardMicas,
     queryFn: () => dataRepository.getDashboardMicas(),
-    refetchInterval: dataRepository.isSupabase() ? 8_000 : 15_000,
+    refetchInterval: 8_000,
   });
 }
 

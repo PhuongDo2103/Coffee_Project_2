@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION public.next_business_code(
 RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_vn_date DATE;
@@ -40,7 +40,7 @@ RETURNS TIMESTAMPTZ
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
   SELECT now();
 $$;
@@ -55,7 +55,7 @@ CREATE OR REPLACE FUNCTION public.run_auto_maintenance_tick()
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
@@ -129,7 +129,7 @@ CREATE OR REPLACE FUNCTION public.start_session(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
@@ -308,7 +308,7 @@ CREATE OR REPLACE FUNCTION public.extend_session(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
@@ -479,7 +479,7 @@ CREATE OR REPLACE FUNCTION public.checkout_session(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
@@ -538,7 +538,7 @@ CREATE OR REPLACE FUNCTION public.cancel_session(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
@@ -688,7 +688,7 @@ RETURNS JSONB
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
   SELECT to_jsonb(r)
   FROM public.receipts r
@@ -705,7 +705,7 @@ CREATE OR REPLACE FUNCTION public.get_session_detail(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_session public.sessions%ROWTYPE;
@@ -779,7 +779,7 @@ RETURNS JSONB
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
   WITH period_txs AS (
     SELECT *
@@ -808,12 +808,15 @@ AS $$
       COUNT(*) FILTER (WHERE payment_method = 'cash')::INTEGER AS cash_count,
       COUNT(*) FILTER (WHERE payment_method = 'transfer')::INTEGER AS transfer_count,
       COUNT(*)::INTEGER AS total_transactions,
+      COUNT(*) FILTER (WHERE type = 'initial' AND package_code = '1h')::INTEGER AS initial_1h,
       COUNT(*) FILTER (WHERE type = 'initial' AND package_code = '2h')::INTEGER AS initial_2h,
-      COUNT(*) FILTER (WHERE type = 'initial' AND package_code = '4h')::INTEGER AS initial_4h,
+      COUNT(*) FILTER (WHERE type = 'initial' AND package_code = '3h')::INTEGER AS initial_3h,
+      COUNT(*) FILTER (WHERE type = 'extension' AND package_code = '1h')::INTEGER AS extension_1h,
       COUNT(*) FILTER (WHERE type = 'extension' AND package_code = '2h')::INTEGER AS extension_2h,
-      COUNT(*) FILTER (WHERE type = 'extension' AND package_code = '4h')::INTEGER AS extension_4h,
+      COUNT(*) FILTER (WHERE type = 'extension' AND package_code = '3h')::INTEGER AS extension_3h,
+      COALESCE(SUM(CASE WHEN package_code = '1h' THEN amount_vnd ELSE 0 END), 0)::BIGINT AS revenue_1h_vnd,
       COALESCE(SUM(CASE WHEN package_code = '2h' THEN amount_vnd ELSE 0 END), 0)::BIGINT AS revenue_2h_vnd,
-      COALESCE(SUM(CASE WHEN package_code = '4h' THEN amount_vnd ELSE 0 END), 0)::BIGINT AS revenue_4h_vnd
+      COALESCE(SUM(CASE WHEN package_code = '3h' THEN amount_vnd ELSE 0 END), 0)::BIGINT AS revenue_3h_vnd
     FROM period_txs
   ),
   rf_totals AS (
@@ -875,12 +878,15 @@ AS $$
     'total_transactions', tt.total_transactions,
     'refund_count', rt.refund_count,
     'package_stats', jsonb_build_object(
+      'initial_1h', tt.initial_1h,
       'initial_2h', tt.initial_2h,
-      'initial_4h', tt.initial_4h,
+      'initial_3h', tt.initial_3h,
+      'extension_1h', tt.extension_1h,
       'extension_2h', tt.extension_2h,
-      'extension_4h', tt.extension_4h,
+      'extension_3h', tt.extension_3h,
+      'revenue_1h_vnd', tt.revenue_1h_vnd,
       'revenue_2h_vnd', tt.revenue_2h_vnd,
-      'revenue_4h_vnd', tt.revenue_4h_vnd
+      'revenue_3h_vnd', tt.revenue_3h_vnd
     ),
     'revenue_by_item_type', ib.by_type,
     'daily_series', COALESCE((

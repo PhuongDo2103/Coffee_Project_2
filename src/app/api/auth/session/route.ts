@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
-import { isServerStaffAuthenticated } from '@/lib/auth/serverAuth';
+import { getServerSessionUser } from '@/lib/auth/serverAuth';
 
 export async function GET() {
-  const authenticated = await isServerStaffAuthenticated();
+  const user = await getServerSessionUser();
   return NextResponse.json(
-    { authenticated },
+    {
+      authenticated: Boolean(user),
+      user,
+    },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

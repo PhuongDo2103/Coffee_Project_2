@@ -8,7 +8,7 @@ import {
   formatTimeHCM,
   WARNING_THRESHOLD_MS,
 } from '@/lib/time';
-import { SERVICE_PACKAGES } from '@/lib/mock/store';
+import { SERVICE_PACKAGES } from '@/lib/constants';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { MicaTagIcon, MicaTagState } from '@/components/ui/MicaTagIcon';
 import { cn } from '@/lib/utils';
@@ -47,7 +47,7 @@ export function MicaCard({
               className="transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
             />
             <h3 className="text-[15px] font-semibold text-[#2A332E] tabular-nums leading-tight">
-              Mica {mica.mica_code}
+              Thẻ {mica.mica_code}
             </h3>
           </div>
           <StatusBadge kind="available" />
@@ -58,7 +58,7 @@ export function MicaCard({
           onClick={() => onStart(mica)}
           className="mt-3.5 sm:mt-5 w-full h-9 rounded-lg bg-white border border-[#D4D6CE] group-hover:bg-[#315C48] group-hover:border-[#315C48] hover:bg-[#274A39] text-[#2A332E] group-hover:text-white text-[13px] font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] cursor-pointer"
         >
-          Bắt đầu phiên
+          Mở thẻ
         </button>
       </div>
     );
@@ -112,7 +112,7 @@ export function MicaCard({
           />
           <div className="min-w-0">
             <h3 className="text-[15px] font-semibold text-[#1E2521] tabular-nums leading-tight">
-              Mica {mica.mica_code}
+              Thẻ {mica.mica_code}
             </h3>
             <p className="mt-1 text-xs text-[#5A645E] whitespace-nowrap">
               {pkg.name}
@@ -129,6 +129,9 @@ export function MicaCard({
 
       {/* Center: Crisp Sans Tabular Timer + Progress Bar + Expiry */}
       <div className="my-3.5">
+        <span className="block text-[11px] font-medium text-[#4A544E] mb-1">
+          Đã sử dụng
+        </span>
         <div
           className={cn(
             'text-[25px] font-bold tracking-[-0.025em] tabular-nums leading-none',
@@ -194,7 +197,7 @@ export function MicaCard({
           onClick={() => onCheckout(mica)}
           className="flex-1 h-8 rounded-lg bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521] text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
         >
-          Checkout
+          Thanh toán
         </button>
         <span className="w-px h-4 bg-[#DCDCD3] mx-0.5 shrink-0" aria-hidden="true" />
         <button

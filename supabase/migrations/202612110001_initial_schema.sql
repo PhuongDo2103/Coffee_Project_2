@@ -50,7 +50,7 @@ FROM generate_series(1, 20) AS gs
 ON CONFLICT (id) DO NOTHING;
 
 -- -----------------------------------------------------------------------------
--- 3. Bảng giá gói dịch vụ (hiện tại: 2h, 4h; dễ thêm gói mới sau này)
+-- 3. Bảng giá gói dịch vụ (hiện tại: 1h, 2h, 3h; dễ thêm gói mới sau này)
 -- Giá thực thu luôn được chụp lại vào transactions & transaction_items để đổi giá
 -- trong tương lai không làm sai lệch báo cáo cũ.
 -- -----------------------------------------------------------------------------
@@ -66,9 +66,17 @@ CREATE TABLE IF NOT EXISTS public.packages (
 
 INSERT INTO public.packages (code, name, duration_minutes, price_vnd, active, sort_order)
 VALUES
-  ('2h', 'Gói 2 tiếng', 120, 39000, true, 1),
-  ('4h', 'Gói 4 tiếng', 240, 79000, true, 2)
-ON CONFLICT (code) DO NOTHING;
+  ('1h', 'Gói 1 tiếng', 60, 39000, true, 1),
+  ('2h', 'Gói 2 tiếng', 120, 59000, true, 2),
+  ('3h', 'Gói 3 tiếng', 180, 79000, true, 3)
+ON CONFLICT (code) DO UPDATE SET
+  name = EXCLUDED.name,
+  duration_minutes = EXCLUDED.duration_minutes,
+  price_vnd = EXCLUDED.price_vnd,
+  active = EXCLUDED.active,
+  sort_order = EXCLUDED.sort_order;
+
+UPDATE public.packages SET active = false WHERE code = '4h';
 
 -- -----------------------------------------------------------------------------
 -- 4. Bộ đếm sinh mã nghiệp vụ theo ngày VN (an toàn đồng thời, không trùng mã)
@@ -188,7 +196,7 @@ CREATE INDEX IF NOT EXISTS idx_transactions_type_paid_at
 -- 7. Chi tiết dòng hóa đơn (transaction_items — SẴN SÀNG cho nhập tay nước/đồ ăn)
 --
 -- Hôm nay:
---   - Giao dịch mở phiên 2h tự tạo 1 dòng: item_type='package', item_code='2h', qty=1, unit_price=39000.
+--   - Giao dịch mở phiên 1h tự tạo 1 dòng: item_type='package', item_code='1h', qty=1, unit_price=39000.
 -- Tương lai (không cần sửa schema):
 --   - Nhân viên nhập tay "Cà phê sữa đá x2 = 50.000đ" hoặc "Bánh mì = 25.000đ" vào cùng
 --     hóa đơn (hoặc đơn addon riêng): thêm dòng item_type = 'drink' | 'food' | 'fee' | 'custom'.
@@ -198,7 +206,7 @@ CREATE TABLE IF NOT EXISTS public.transaction_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   transaction_id UUID NOT NULL REFERENCES public.transactions(id) ON DELETE RESTRICT,
   item_type TEXT NOT NULL CHECK (item_type IN ('package', 'drink', 'food', 'fee', 'custom')),
-  item_code TEXT NULL, -- VD: '2h', '4h', hoặc NULL nếu nhân viên nhập tay tự do
+  item_code TEXT NULL, -- VD: '1h', '2h', '3h', hoặc NULL nếu nhân viên nhập tay tự do
   item_name TEXT NOT NULL CHECK (length(trim(item_name)) > 0),
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   unit_price_vnd INTEGER NOT NULL CHECK (unit_price_vnd >= 0),

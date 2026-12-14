@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireStaffAuthResponse } from '@/lib/auth/serverAuth';
+import { requireAuth } from '@/lib/auth/serverAuth';
 import { checkoutSessionSchema } from '@/lib/schemas';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 
 export async function POST(request: Request) {
-  const authError = await requireStaffAuthResponse();
-  if (authError) return authError;
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
 
   try {
     const raw = await request.json();
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase.rpc('checkout_session', {
       p_session_id: input.session_id,
+      p_actor_label: auth.user.full_name,
     });
 
     if (error) return jsonError(error, 'Không thể checkout phiên.', 400);

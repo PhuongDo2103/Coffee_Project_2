@@ -35,7 +35,7 @@ export function buildMonthlyReportWorkbook(
   workbook: ExcelJS.Workbook,
   dataset: ReportDataset
 ) {
-  const ws = workbook.addWorksheet('Monthly_Overview');
+  const ws = workbook.addWorksheet('TongQuanThang');
   const totalCols = 11; // A..K
   const s = dataset.summary;
   const p = s.package_stats;
@@ -50,7 +50,7 @@ export function buildMonthlyReportWorkbook(
   // ==================== PAGE 1 (Rows 1..28, ~498pt) ====================
   applyReportBanner(ws, {
     totalCols,
-    reportTitle: 'MONTHLY BUSINESS REPORT',
+    reportTitle: 'BÁO CÁO DOANH THU THÁNG',
     periodText: dataset.periodDisplayWithStatus,
     generatedText: formatExcelDateTimeHCM(dataset.generatedAtIso),
     isIncompletePeriod: dataset.isIncompletePeriod,
@@ -224,8 +224,8 @@ export function buildMonthlyReportWorkbook(
     { isTotal: true }
   );
 
-  // Right (G..K, Rows 22..28): Package Revenue + Extension Rate
-  applySectionHeader(ws, 22, 7, 11, 'IV. HIỆU QUẢ GÓI 2 TIẾNG & 4 TIẾNG');
+  // Right (G..K, Rows 22..29): Package Revenue + Extension Rate
+  applySectionHeader(ws, 22, 7, 11, 'IV. HIỆU QUẢ CÁC GÓI DỊCH VỤ (1H · 2H · 3H)');
   styleTableHeader(
     ws,
     23,
@@ -234,65 +234,77 @@ export function buildMonthlyReportWorkbook(
     ['left', 'right', 'right', 'right', 'right']
   );
 
+  const total1h = p.initial_1h + p.extension_1h;
   const total2h = p.initial_2h + p.extension_2h;
-  const total4h = p.initial_4h + p.extension_4h;
+  const total3h = p.initial_3h + p.extension_3h;
 
   styleDataRow(
     ws,
     24,
     7,
-    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(H24:I24)', total2h), p.revenue_2h_vnd],
+    ['Gói 1 tiếng', p.initial_1h, p.extension_1h, formulaVal('SUM(H24:I24)', total1h), p.revenue_1h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     25,
     7,
-    ['Gói 4 tiếng', p.initial_4h, p.extension_4h, formulaVal('SUM(H25:I25)', total4h), p.revenue_4h_vnd],
+    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(H25:I25)', total2h), p.revenue_2h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       striped: true,
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     26,
     7,
+    ['Gói 3 tiếng', p.initial_3h, p.extension_3h, formulaVal('SUM(H26:I26)', total3h), p.revenue_3h_vnd],
+    {
+      alignments: ['left', 'right', 'right', 'right', 'right'],
+      numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
+      rowHeight: 18,
+    }
+  );
+  styleDataRow(
+    ws,
+    27,
+    7,
     [
       'Tổng cộng',
-      formulaVal('SUM(H24:H25)', s.initial_count),
-      formulaVal('SUM(I24:I25)', s.extension_count),
-      formulaVal('SUM(J24:J25)', total2h + total4h),
-      formulaVal('SUM(K24:K25)', s.total_collected_vnd),
+      formulaVal('SUM(H24:H26)', s.initial_count),
+      formulaVal('SUM(I24:I26)', s.extension_count),
+      formulaVal('SUM(J24:J26)', total1h + total2h + total3h),
+      formulaVal('SUM(K24:K26)', s.total_collected_vnd),
     ],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       isTotal: true,
-      rowHeight: 21,
+      rowHeight: 20,
     }
   );
 
   styleKeyValueRow(ws, {
-    rowIdx: 27,
+    rowIdx: 28,
     labelStartCol: 7,
     labelEndCol: 9,
     valStartCol: 10,
     valEndCol: 11,
     label: 'Tỷ lệ gia hạn (Gia hạn / Mua ban đầu)',
-    value: s.extension_rate !== null ? formulaVal('I26/H26', s.extension_rate) : '-',
+    value: s.extension_rate !== null ? formulaVal('I27/H27', s.extension_rate) : '-',
     numFmt: s.extension_rate !== null ? NUM_FMT.PCT : undefined,
-    rowHeight: 19,
+    rowHeight: 18,
   });
-  ws.mergeCells(28, 7, 28, 11);
-  ws.getRow(28).height = 15;
-  const extNote = ws.getCell(28, 7);
+  ws.mergeCells(29, 7, 29, 11);
+  ws.getRow(29).height = 14;
+  const extNote = ws.getCell(29, 7);
   extNote.value = '* Tỷ lệ tính theo giao dịch, không phải tỷ lệ khách quay lại.';
   extNote.font = {
     name: FONT_FAMILY,
@@ -302,11 +314,11 @@ export function buildMonthlyReportWorkbook(
   };
   extNote.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // Explicit Page Break -> Page 2 starts cleanly at Row 29
-  ws.getRow(28).addPageBreak();
+  // Explicit Page Break -> Page 2 starts cleanly at Row 30
+  ws.getRow(29).addPageBreak();
 
-  // ==================== PAGE 2 (Rows 29..63, ~510pt for 31-day months) ====================
-  const p2Start = 29;
+  // ==================== PAGE 2 (Rows 30..64, ~510pt for 31-day months) ====================
+  const p2Start = 30;
   const dayRowH = 14.2;
 
   applySectionHeader(ws, p2Start, 1, 5, 'V. BẢNG DOANH THU THEO NGÀY TRONG THÁNG');
@@ -480,7 +492,7 @@ export function buildMonthlyReportWorkbook(
     ws,
     footerRow,
     totalCols,
-    `Cà Phê Học Bài | Monthly Business Report (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với sheet Transactions & Refunds.`
+    `Cà Phê Học Bài | Báo cáo doanh thu tháng (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với trang Chi tiết giao dịch & Chi tiết hoàn tiền.`
   );
   ws.getRow(footerRow).height = 16;
 

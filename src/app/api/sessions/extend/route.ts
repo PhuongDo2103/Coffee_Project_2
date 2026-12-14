@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { requireStaffAuthResponse } from '@/lib/auth/serverAuth';
+import { requireAuth } from '@/lib/auth/serverAuth';
 import { extendSessionSchema } from '@/lib/schemas';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 
 export async function POST(request: Request) {
-  const authError = await requireStaffAuthResponse();
-  if (authError) return authError;
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
 
   try {
     const raw = await request.json();
@@ -18,6 +18,7 @@ export async function POST(request: Request) {
       p_package_code: input.package_code,
       p_payment_method: input.payment_method,
       p_idempotency_key: input.idempotency_key,
+      p_actor_label: auth.user.full_name,
     });
 
     if (error) return jsonError(error, 'Không thể gia hạn phiên.', 400);

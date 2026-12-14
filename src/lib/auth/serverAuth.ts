@@ -1,38 +1,30 @@
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import {
-  computeCodeFingerprint,
-  DEFAULT_STAFF_PASSCODE,
-  getNextHCMMidnightMs,
-  PASSCODE_LENGTH,
-} from './staffAuth';
+import { PublicUser, UserRole } from '@/types/operations';
+import { getSupabaseAdmin } from '@/lib/supabase/server';
+import { getNextHCMMidnightMs } from './sessionTime';
 
-export const STAFF_COOKIE_NAME = 'cphb_staff_token';
+export const SESSION_COOKIE_NAME = 'cphb_session_token';
 
-interface SignedPayload {
+interface SignedSessionPayload {
+  uid: string;
+  role: UserRole;
+  sv: number;
   exp: number;
-  fp: string;
-}
-
-export function getServerExpectedPasscode(): string {
-  const serverOnly = process.env.STAFF_PASSCODE?.trim();
-  if (serverOnly && serverOnly.length === PASSCODE_LENGTH) {
-    return serverOnly;
-  }
-  const publicCode = process.env.NEXT_PUBLIC_STAFF_PASSCODE?.trim();
-  if (publicCode && publicCode.length === PASSCODE_LENGTH) {
-    return publicCode;
-  }
-  return DEFAULT_STAFF_PASSCODE;
 }
 
 function getSigningSecret(): string {
-  return (
-    process.env.STAFF_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    `cphb-local-secret-${getServerExpectedPasscode()}`
-  );
+  const secret =
+    process.env.AUTH_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!secret) {
+    throw new Error(
+      'Thiếu khóa ký phiên đăng nhập (AUTH_SESSION_SECRET hoặc SUPABASE_SERVICE_ROLE_KEY).'
+    );
+  }
+  return secret;
 }
 
 function signPayload(encodedPayload: string): string {
@@ -42,14 +34,19 @@ function signPayload(encodedPayload: string): string {
     .digest('base64url');
 }
 
-export function createStaffSessionToken(nowMs: number = Date.now()): {
-  token: string;
-  expiresAtMs: number;
-} {
+export function createAccountSessionToken(params: {
+  userId: string;
+  role: UserRole;
+  sessionVersion: number;
+  nowMs?: number;
+}): { token: string; expiresAtMs: number } {
+  const nowMs = params.nowMs ?? Date.now();
   const expiresAtMs = getNextHCMMidnightMs(nowMs);
-  const payload: SignedPayload = {
+  const payload: SignedSessionPayload = {
+    uid: params.userId,
+    role: params.role,
+    sv: params.sessionVersion,
     exp: expiresAtMs,
-    fp: computeCodeFingerprint(getServerExpectedPasscode()),
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signature = signPayload(encoded);
@@ -59,48 +56,125 @@ export function createStaffSessionToken(nowMs: number = Date.now()): {
   };
 }
 
-export function verifyStaffSessionToken(
+export function parseAndVerifySessionToken(
   token: string | undefined | null,
   nowMs: number = Date.now()
-): boolean {
-  if (!token || !token.includes('.')) return false;
+): SignedSessionPayload | null {
+  if (!token || !token.includes('.')) return null;
   const [encoded, providedSig] = token.split('.');
-  if (!encoded || !providedSig) return false;
+  if (!encoded || !providedSig) return null;
 
-  const expectedSig = signPayload(encoded);
+  let expectedSig: string;
+  try {
+    expectedSig = signPayload(encoded);
+  } catch {
+    return null;
+  }
+
   const a = Buffer.from(providedSig, 'utf8');
   const b = Buffer.from(expectedSig, 'utf8');
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return false;
+    return null;
   }
 
   try {
     const parsed = JSON.parse(
       Buffer.from(encoded, 'base64url').toString('utf8')
-    ) as SignedPayload;
-    if (!Number.isFinite(parsed.exp) || nowMs >= parsed.exp) {
-      return false;
+    ) as SignedSessionPayload;
+    if (
+      !parsed ||
+      typeof parsed.uid !== 'string' ||
+      !parsed.uid ||
+      typeof parsed.sv !== 'number' ||
+      !Number.isFinite(parsed.exp) ||
+      nowMs >= parsed.exp
+    ) {
+      return null;
     }
-    const expectedFp = computeCodeFingerprint(getServerExpectedPasscode());
-    return parsed.fp === expectedFp;
+    return parsed;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export async function isServerStaffAuthenticated(): Promise<boolean> {
+/**
+ * Verifies the HttpOnly cookie signature + expiry AND re-checks live account_status & session_version
+ * in Supabase so locking an account or resetting its password revokes all active sessions immediately.
+ */
+export async function getServerSessionUser(): Promise<PublicUser | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(STAFF_COOKIE_NAME)?.value;
-  return verifyStaffSessionToken(token);
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const parsed = parseAndVerifySessionToken(token);
+  if (!parsed) return null;
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('employee_accounts')
+      .select(
+        'id, employee_code, username, full_name, phone, role, start_date, hourly_rate_vnd, employment_status, account_status, session_version, created_at, updated_at'
+      )
+      .eq('id', parsed.uid)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    if (data.account_status !== 'active') return null;
+    if (Number(data.session_version) !== parsed.sv) return null;
+
+    return {
+      id: data.id,
+      employee_code: data.employee_code,
+      username: data.username,
+      full_name: data.full_name,
+      phone: data.phone ?? '',
+      role: data.role as UserRole,
+      start_date: String(data.start_date).slice(0, 10),
+      hourly_rate_vnd: Number(data.hourly_rate_vnd) || 0,
+      employment_status: data.employment_status,
+      account_status: data.account_status,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+    };
+  } catch {
+    return null;
+  }
 }
 
-export async function requireStaffAuthResponse(): Promise<NextResponse | null> {
-  const ok = await isServerStaffAuthenticated();
-  if (!ok) {
-    return NextResponse.json(
-      { error: 'Phiên đăng nhập quầy đã hết hạn. Vui lòng đăng nhập lại.' },
-      { status: 401 }
-    );
+export async function requireAuth(): Promise<
+  { user: PublicUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const user = await getServerSessionUser();
+  if (!user) {
+    return {
+      error: NextResponse.json(
+        { error: 'Thời gian đăng nhập đã hết hoặc tài khoản đã bị khóa. Vui lòng đăng nhập lại.' },
+        { status: 401 }
+      ),
+    };
   }
-  return null;
+  return { user };
+}
+
+export async function requireOwner(): Promise<
+  { user: PublicUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const auth = await requireAuth();
+  if (auth.error) return auth;
+  if (auth.user.role !== 'owner') {
+    return {
+      error: NextResponse.json(
+        { error: 'Chức năng này chỉ dành cho tài khoản Chủ quán.' },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user: auth.user };
+}
+
+/**
+ * Convenience helper for Mica/Session routes that allow both Owner and Staff.
+ */
+export async function requireStaffAuthResponse(): Promise<NextResponse | null> {
+  const auth = await requireAuth();
+  return auth.error ?? null;
 }

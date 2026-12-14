@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Banknote, Check, Landmark } from 'lucide-react';
 import { DashboardMica, PackageCode, PaymentMethod, Receipt } from '@/types/database';
-import { generateUuid, SERVICE_PACKAGES } from '@/lib/mock/store';
+import { generateUuid, PACKAGE_CODES, SERVICE_PACKAGES } from '@/lib/constants';
 import { PAYMENT_METHOD_LABELS } from '@/lib/schemas';
 import { formatVND } from '@/lib/money';
 import { useStartSessionMutation } from '@/features/micas/hooks';
@@ -58,14 +58,14 @@ export function StartSessionDialog({
       });
       showToast({
         kind: 'success',
-        title: `Đã bắt đầu phiên cho Mica ${activeMica.mica_code}`,
+        title: `Đã mở Thẻ ${activeMica.mica_code}`,
         description: `${selectedPkg.name}, ${formatVND(selectedPkg.price_vnd)} (${PAYMENT_METHOD_LABELS[paymentMethod]})`,
       });
       onClose();
       onSuccess(result.receipt);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Không thể bắt đầu phiên. Vui lòng thử lại.'
+        err instanceof Error ? err.message : 'Không thể mở thẻ. Vui lòng thử lại.'
       );
     }
   };
@@ -74,7 +74,7 @@ export function StartSessionDialog({
     <Modal
       open={Boolean(mica)}
       onClose={onClose}
-      title={`Bắt đầu phiên: Mica ${activeMica.mica_code}`}
+      title={`Mở thẻ: Thẻ ${activeMica.mica_code}`}
       preventBackdropClose={startMutation.isPending}
       footer={
         <>
@@ -92,7 +92,7 @@ export function StartSessionDialog({
             loading={startMutation.isPending}
             className="w-full sm:w-auto"
           >
-            Xác nhận thanh toán & mở phiên
+            Xác nhận thanh toán & mở thẻ
           </Button>
         </>
       }
@@ -103,8 +103,8 @@ export function StartSessionDialog({
           <label className="block text-sm font-medium text-[#252B28] mb-2">
             Chọn gói dịch vụ
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            {(['2h', '4h'] as PackageCode[]).map((code) => {
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            {PACKAGE_CODES.map((code) => {
               const pkg = SERVICE_PACKAGES[code];
               const selected = packageCode === code;
               return (
@@ -113,14 +113,14 @@ export function StartSessionDialog({
                   type="button"
                   onClick={() => setPackageCode(code)}
                   className={cn(
-                    'rounded-xl border p-4 text-left transition-colors cursor-pointer',
+                    'rounded-xl border p-3.5 sm:p-4 text-left transition-colors cursor-pointer flex sm:block items-center justify-between gap-2',
                     selected
                       ? 'border-[#315C48] bg-[#E9F0EA]/60'
                       : 'border-[#E6E9E6] bg-white hover:border-[#C2CEC5]'
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[#252B28]">
+                    <span className="text-sm font-semibold text-[#252B28] whitespace-nowrap">
                       {pkg.name}
                     </span>
                     {selected && (
@@ -129,7 +129,7 @@ export function StartSessionDialog({
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-xl font-bold text-[#315C48] tabular-nums">
+                  <p className="sm:mt-2 text-lg sm:text-xl font-bold text-[#315C48] tabular-nums">
                     {formatVND(pkg.price_vnd)}
                   </p>
                 </button>
@@ -175,7 +175,7 @@ export function StartSessionDialog({
         <div className="rounded-xl bg-[#F7F7F4] border border-[#E4E6E1] px-4 py-3.5 flex items-center justify-between gap-4">
           <div className="space-y-0.5 text-sm">
             <div className="font-semibold text-[#1F2622]">
-              Mica {activeMica.mica_code} ({selectedPkg.name})
+              Thẻ {activeMica.mica_code} ({selectedPkg.name})
             </div>
             <div className="text-xs text-[#5E6762]">
               Thanh toán bằng {PAYMENT_METHOD_LABELS[paymentMethod]}

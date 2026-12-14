@@ -6,25 +6,28 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
-  History,
   LayoutGrid,
   LogOut,
   Menu,
-  RotateCcw,
+  Package,
+  Users,
   X,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { mockEngine } from '@/lib/mock/service';
-import { useToast } from '@/components/ui/ToastProvider';
 import { lockBodyScroll } from '@/components/ui/scrollLock';
-import { clearStaffSession } from '@/lib/auth/staffAuth';
-import { isSupabaseMode } from '@/lib/supabase/config';
+import { useAuth } from '@/features/auth/StaffAuthGate';
 
-const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Quản lý mica', icon: LayoutGrid },
-  { href: '/history', label: 'Lịch sử', icon: History },
-  { href: '/reports', label: 'Báo cáo', icon: BarChart3 },
+const OWNER_NAV_ITEMS = [
+  { href: '/dashboard', label: 'Quản lý thẻ', icon: LayoutGrid },
+  { href: '/inventory', label: 'Kho nguyên liệu', icon: Package },
+  { href: '/staff', label: 'Nhân sự & Lương', icon: Users },
+  { href: '/reports', label: 'Doanh thu', icon: BarChart3 },
+];
+
+const STAFF_NAV_ITEMS = [
+  { href: '/dashboard', label: 'Quản lý thẻ', icon: LayoutGrid },
+  { href: '/inventory', label: 'Kho nguyên liệu', icon: Package },
+  { href: '/staff', label: 'Chấm công', icon: Users },
 ];
 
 const NAV_ITEM_HEIGHT = 48; // h-12
@@ -33,10 +36,11 @@ const NAV_SLOT_STEP = NAV_ITEM_HEIGHT + NAV_ITEM_GAP;
 
 export function StaffShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, isOwner, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
+
+  const navItems = isOwner ? OWNER_NAV_ITEMS : STAFF_NAV_ITEMS;
 
   useEffect(() => {
     setPendingHref(null);
@@ -45,9 +49,9 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   const effectiveHref = pendingHref ?? pathname ?? '/dashboard';
   const activeIndex = Math.max(
     0,
-    NAV_ITEMS.findIndex((item) => effectiveHref.startsWith(item.href))
+    navItems.findIndex((item) => effectiveHref.startsWith(item.href))
   );
-  const currentNav = NAV_ITEMS[activeIndex] ?? NAV_ITEMS[0];
+  const currentNav = navItems[activeIndex] ?? navItems[0];
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -62,34 +66,14 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
     };
   }, [mobileMenuOpen]);
 
-  const handleResetDemo = () => {
-    mockEngine.resetDemoData();
-    queryClient.invalidateQueries();
-    showToast({
-      kind: 'info',
-      title: 'Đã đặt lại dữ liệu mẫu',
-    });
+  const handleLogout = async () => {
     setMobileMenuOpen(false);
-  };
-
-  const handleLockCounter = async () => {
-    setMobileMenuOpen(false);
-    if (isSupabaseMode()) {
-      try {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          credentials: 'same-origin',
-        });
-      } catch {
-        // Proceed with client lock even if offline
-      }
-    }
-    clearStaffSession();
+    await logout();
   };
 
   const renderSidebarContent = (isMobile: boolean, onNavigate?: () => void) => (
     <div className="flex flex-col h-full bg-[#244736] text-white">
-      {/* Brand Wordmark — clean typography without icon */}
+      {/* Brand Wordmark */}
       <div className="px-6 pt-7 pb-5 border-b border-white/10">
         <Link
           href="/dashboard"
@@ -108,13 +92,12 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
         </Link>
       </div>
 
-      {/* Primary Navigation: Smooth GPU translateY concave active tab on Desktop */}
+      {/* Primary Navigation */}
       <nav
         aria-label="Điều hướng chính"
         className={cn('flex-1 py-6', isMobile ? 'px-3' : 'pl-4 pr-0')}
       >
         <div className="relative flex flex-col gap-2">
-          {/* Persistent sliding active indicator — glides smoothly via transform without remounting */}
           {isMobile ? (
             <motion.div
               aria-hidden="true"
@@ -141,7 +124,6 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
               }}
               className="pointer-events-none absolute top-0 left-0 -right-px h-12 rounded-l-full bg-[#ECEAE2] will-change-transform"
             >
-              {/* Top-right concave fillet seamlessly joining the #ECEAE2 canvas */}
               <svg
                 width="20"
                 height="20"
@@ -154,7 +136,6 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
                   fill="#ECEAE2"
                 />
               </svg>
-              {/* Bottom-right concave fillet */}
               <svg
                 width="20"
                 height="20"
@@ -170,7 +151,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
             </motion.div>
           )}
 
-          {NAV_ITEMS.map((item, idx) => {
+          {navItems.map((item, idx) => {
             const Icon = item.icon;
             const isActive = idx === activeIndex;
             return (
@@ -215,28 +196,23 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {/* Bottom Utility Actions */}
-      <div className="px-3.5 py-4 border-t border-white/10 space-y-1">
-        {!isSupabaseMode() && (
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            className="group w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer"
-          >
-            <RotateCcw
-              className="h-3.5 w-3.5 shrink-0 text-[#E5B863] group-hover:text-[#F4D28A] transition-colors"
-              aria-hidden="true"
-            />
-            <span>Đặt lại dữ liệu mẫu</span>
-          </button>
-        )}
+      {/* Bottom Account & Logout */}
+      <div className="px-3.5 py-4 border-t border-white/10 space-y-1.5">
+        <div className="px-3 pb-1.5">
+          <div className="text-xs font-semibold text-white truncate">
+            {user.full_name}
+          </div>
+          <div className="text-[11px] text-[#B3C8BC]">
+            {isOwner ? 'Chủ quán' : `Nhân viên (${user.employee_code})`}
+          </div>
+        </div>
         <button
           type="button"
-          onClick={handleLockCounter}
+          onClick={handleLogout}
           className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#F4B8B8] hover:bg-[#B83232]/25 hover:text-white transition-colors cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Khóa quầy / Đăng xuất</span>
+          <span>Đăng xuất</span>
         </button>
       </div>
     </div>

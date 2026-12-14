@@ -12,7 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Receipt } from '@/types/database';
-import { SERVICE_PACKAGES } from '@/lib/mock/store';
+import { SERVICE_PACKAGES } from '@/lib/constants';
 import { formatVND } from '@/lib/money';
 import {
   formatDateTimeHCM,
@@ -79,8 +79,8 @@ export function SessionDetailDrawer({
     <Drawer
       open={Boolean(sessionId)}
       onClose={onClose}
-      title={session ? `Chi tiết phiên: Mica ${session.mica_code}` : 'Chi tiết phiên'}
-      subtitle={session ? `Mã phiên: ${session.session_code}` : undefined}
+      title={session ? `Chi tiết Thẻ ${session.mica_code}` : 'Chi tiết lượt sử dụng'}
+      subtitle={session ? `Mã lượt: ${session.session_code}` : undefined}
       footer={
         session && isActive && onQuickExtend && onQuickCheckout && onQuickCancel ? (
           <div className="w-full flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -94,7 +94,7 @@ export function SessionDetailDrawer({
               }}
               className="w-full sm:w-auto"
             >
-              Hủy phiên
+              Hủy lượt
             </Button>
             <div className="grid grid-cols-2 sm:flex items-center gap-2">
               <Button
@@ -107,7 +107,7 @@ export function SessionDetailDrawer({
                 }}
                 className="w-full sm:w-auto"
               >
-                Checkout
+                Thanh toán
               </Button>
               <Button
                 variant="primary"
@@ -132,7 +132,7 @@ export function SessionDetailDrawer({
     >
       {isLoading || !detail || !session ? (
         <div className="py-10 text-center text-sm text-[#5A645E]">
-          Đang tải chi tiết phiên…
+          Đang tải chi tiết…
         </div>
       ) : (
         <div className="space-y-6">
@@ -147,7 +147,7 @@ export function SessionDetailDrawer({
                 />
                 <div className="space-y-1">
                   <span className="block text-base font-bold text-[#1E2521] tabular-nums leading-none">
-                    Mica {session.mica_code}
+                    Thẻ {session.mica_code}
                   </span>
                   <StatusBadge
                     kind={
@@ -215,7 +215,7 @@ export function SessionDetailDrawer({
                 </div>
                 {session.checked_out_at && (
                   <div className="flex justify-between sm:flex-col">
-                    <dt className="text-[#5A645E]">Thời điểm checkout</dt>
+                    <dt className="text-[#5A645E]">Thời điểm thanh toán</dt>
                     <dd className="font-semibold text-[#1E2521] tabular-nums">
                       {formatDateTimeHCM(session.checked_out_at)}
                     </dd>
@@ -284,8 +284,8 @@ export function SessionDetailDrawer({
                   <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[#F1F3F1] text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
                       <StatusBadge kind={tx.payment_method} />
-                      <span className="text-[#626B66] tabular-nums">
-                        Áp dụng: {formatTimeHCM(tx.period_start)} –{' '}
+                      <span className="text-[#4A544E] tabular-nums">
+                        Khung giờ: {formatTimeHCM(tx.period_start)} –{' '}
                         {formatTimeHCM(tx.period_end)}
                       </span>
                     </div>

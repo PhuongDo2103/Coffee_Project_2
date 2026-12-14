@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Banknote, Check, Clock, Landmark } from 'lucide-react';
 import { DashboardMica, PackageCode, PaymentMethod, Receipt } from '@/types/database';
-import { generateUuid, SERVICE_PACKAGES } from '@/lib/mock/store';
+import { generateUuid, PACKAGE_CODES, SERVICE_PACKAGES } from '@/lib/constants';
 import { PAYMENT_METHOD_LABELS } from '@/lib/schemas';
 import { formatVND } from '@/lib/money';
 import {
@@ -73,14 +73,14 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
       });
       showToast({
         kind: 'success',
-        title: `Đã gia hạn cho Mica ${activeMica.mica_code}`,
+        title: `Đã gia hạn cho Thẻ ${activeMica.mica_code}`,
         description: `Hết hạn mới: ${formatTimeHCM(result.session.expires_at)} (${formatVND(extPkg.price_vnd)})`,
       });
       onClose();
       onSuccess(result.receipt);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Không thể gia hạn phiên. Vui lòng thử lại.'
+        err instanceof Error ? err.message : 'Không thể gia hạn. Vui lòng thử lại.'
       );
     }
   };
@@ -89,7 +89,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
     <Modal
       open={Boolean(mica)}
       onClose={onClose}
-      title={`Gia hạn dịch vụ: Mica ${activeMica.mica_code}`}
+      title={`Gia hạn dịch vụ: Thẻ ${activeMica.mica_code}`}
       subtitle="Thời gian gia hạn được cộng nối tiếp vào thời điểm hết hạn hiện tại, giữ nguyên thời gian còn lại."
       preventBackdropClose={extendMutation.isPending}
       footer={
@@ -141,17 +141,19 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
           <label className="block text-sm font-semibold text-[#1E2521] mb-2">
             Chọn gói gia hạn
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            {(['2h', '4h'] as PackageCode[]).map((code) => {
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            {PACKAGE_CODES.map((code) => {
               const pkg = SERVICE_PACKAGES[code];
               const selected = packageCode === code;
+              const hoursLabel =
+                code === '1h' ? '1 tiếng' : code === '2h' ? '2 tiếng' : '3 tiếng';
               return (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setPackageCode(code)}
                   className={cn(
-                    'rounded-xl border p-3 sm:p-4 text-left transition-colors cursor-pointer',
+                    'rounded-xl border p-3 sm:p-3.5 text-left transition-colors cursor-pointer flex sm:block items-center justify-between gap-2',
                     selected
                       ? 'border-[#315C48] bg-[#E9F0EA]/70 ring-1 ring-[#315C48]'
                       : 'border-[#E4E6E1] bg-white hover:border-[#C2CEC5]'
@@ -159,8 +161,8 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold text-[#252B28] whitespace-nowrap">
-                      <Clock className="hidden sm:inline h-4 w-4 text-[#315C48] shrink-0" />
-                      Gia hạn {code === '2h' ? '2 tiếng' : '4 tiếng'}
+                      <Clock className="hidden sm:inline h-3.5 w-3.5 text-[#315C48] shrink-0" />
+                      +{hoursLabel}
                     </span>
                     {selected && (
                       <span className="h-5 w-5 rounded-full bg-[#315C48] text-white inline-flex items-center justify-center shrink-0">
@@ -168,7 +170,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-xl font-bold text-[#315C48] tabular-nums">
+                  <p className="sm:mt-2 text-lg sm:text-xl font-bold text-[#315C48] tabular-nums">
                     {formatVND(pkg.price_vnd)}
                   </p>
                 </button>
@@ -216,9 +218,9 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
             Tổng kết gia hạn
           </div>
           <div className="flex justify-between">
-            <span className="text-[#626B66]">Thẻ mica</span>
+            <span className="text-[#626B66]">Mã thẻ</span>
             <span className="font-semibold text-[#252B28] tabular-nums">
-              Mica {activeMica.mica_code}
+              Thẻ {activeMica.mica_code}
             </span>
           </div>
           <div className="flex justify-between">

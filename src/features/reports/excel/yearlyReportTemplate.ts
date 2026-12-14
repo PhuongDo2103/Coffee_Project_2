@@ -35,7 +35,7 @@ export function buildYearlyReportWorkbook(
   workbook: ExcelJS.Workbook,
   dataset: ReportDataset
 ) {
-  const ws = workbook.addWorksheet('Yearly_Overview');
+  const ws = workbook.addWorksheet('TongQuanNam');
   const totalCols = 12; // A..L
   const s = dataset.summary;
   const p = s.package_stats;
@@ -51,14 +51,14 @@ export function buildYearlyReportWorkbook(
   // ==================== PAGE 1: EXECUTIVE SUMMARY & 12-MONTH TREND ====================
   applyReportBanner(ws, {
     totalCols,
-    reportTitle: 'YEARLY BUSINESS REPORT',
+    reportTitle: 'BÁO CÁO DOANH THU NĂM',
     periodText: dataset.periodDisplayWithStatus,
     generatedText: formatExcelDateTimeHCM(dataset.generatedAtIso),
     isIncompletePeriod: dataset.isIncompletePeriod,
   });
 
   // Symmetrical 2×3 Executive KPIs (each spans exactly 4 columns: A..D, E..H, I..L)
-  applySectionHeader(ws, 4, 1, totalCols, 'I. TỔNG QUAN DOANH THU NĂM (EXECUTIVE SUMMARY)');
+  applySectionHeader(ws, 4, 1, totalCols, 'I. TỔNG QUAN DOANH THU NĂM');
 
   applyKpiBox(ws, {
     startRow: 5,
@@ -300,54 +300,66 @@ export function buildYearlyReportWorkbook(
     ['left', 'right', 'right', 'right', 'right']
   );
 
+  const total1h = p.initial_1h + p.extension_1h;
   const total2h = p.initial_2h + p.extension_2h;
-  const total4h = p.initial_4h + p.extension_4h;
+  const total3h = p.initial_3h + p.extension_3h;
 
   styleDataRow(
     ws,
     33,
     8,
-    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(I33:J33)', total2h), p.revenue_2h_vnd],
+    ['Gói 1 tiếng', p.initial_1h, p.extension_1h, formulaVal('SUM(I33:J33)', total1h), p.revenue_1h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     34,
     8,
-    ['Gói 4 tiếng', p.initial_4h, p.extension_4h, formulaVal('SUM(I34:J34)', total4h), p.revenue_4h_vnd],
+    ['Gói 2 tiếng', p.initial_2h, p.extension_2h, formulaVal('SUM(I34:J34)', total2h), p.revenue_2h_vnd],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       striped: true,
-      rowHeight: 19,
+      rowHeight: 18,
     }
   );
   styleDataRow(
     ws,
     35,
     8,
+    ['Gói 3 tiếng', p.initial_3h, p.extension_3h, formulaVal('SUM(I35:J35)', total3h), p.revenue_3h_vnd],
+    {
+      alignments: ['left', 'right', 'right', 'right', 'right'],
+      numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
+      rowHeight: 18,
+    }
+  );
+  styleDataRow(
+    ws,
+    36,
+    8,
     [
       'Tổng cộng',
-      formulaVal('SUM(I33:I34)', s.initial_count),
-      formulaVal('SUM(J33:J34)', s.extension_count),
-      formulaVal('SUM(K33:K34)', total2h + total4h),
-      formulaVal('SUM(L33:L34)', s.total_collected_vnd),
+      formulaVal('SUM(I33:I35)', s.initial_count),
+      formulaVal('SUM(J33:J35)', s.extension_count),
+      formulaVal('SUM(K33:K35)', total1h + total2h + total3h),
+      formulaVal('SUM(L33:L35)', s.total_collected_vnd),
     ],
     {
       alignments: ['left', 'right', 'right', 'right', 'right'],
       numFmts: [undefined, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.INT, NUM_FMT.VND],
       isTotal: true,
-      rowHeight: 22,
+      rowHeight: 20,
     }
   );
 
   // Extension Rate KPI row + explicit business disclaimer
   styleKeyValueRow(ws, {
-    rowIdx: 36,
+    rowIdx: 37,
     labelStartCol: 8,
     labelEndCol: 10,
     valStartCol: 11,
@@ -355,14 +367,14 @@ export function buildYearlyReportWorkbook(
     label: 'Tỷ lệ gia hạn (Gia hạn / Mua ban đầu)',
     value:
       s.extension_rate !== null
-        ? formulaVal('J35/I35', s.extension_rate)
+        ? formulaVal('J36/I36', s.extension_rate)
         : '-',
     numFmt: s.extension_rate !== null ? NUM_FMT.PCT : undefined,
     valueBold: true,
   });
-  ws.mergeCells(37, 8, 37, 12);
-  ws.getRow(37).height = 16;
-  const extNote = ws.getCell(37, 8);
+  ws.mergeCells(38, 8, 38, 12);
+  ws.getRow(38).height = 15;
+  const extNote = ws.getCell(38, 8);
   extNote.value = '* Lưu ý: Tỷ lệ tính theo số giao dịch, không phải tỷ lệ khách quay lại.';
   extNote.font = {
     name: FONT_FAMILY,
@@ -372,8 +384,8 @@ export function buildYearlyReportWorkbook(
   };
   extNote.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // Right Bottom (H..L, Rows 39..43): Refund Analysis
-  applySectionHeader(ws, 39, 8, 12, 'VI. TÌNH HÌNH HOÀN TIỀN');
+  // Right Bottom (H..L, Rows 40..44): Refund Analysis
+  applySectionHeader(ws, 40, 8, 12, 'VI. TÌNH HÌNH HOÀN TIỀN');
   const peakRefundMonth = [...dataset.monthly_series].sort(
     (a, b) => b.refunded_vnd - a.refunded_vnd
   )[0];
@@ -383,7 +395,7 @@ export function buildYearlyReportWorkbook(
       : 'Không có dữ liệu';
 
   styleKeyValueRow(ws, {
-    rowIdx: 40,
+    rowIdx: 41,
     labelStartCol: 8,
     labelEndCol: 10,
     valStartCol: 11,
@@ -393,7 +405,7 @@ export function buildYearlyReportWorkbook(
     numFmt: NUM_FMT.INT,
   });
   styleKeyValueRow(ws, {
-    rowIdx: 41,
+    rowIdx: 42,
     labelStartCol: 8,
     labelEndCol: 10,
     valStartCol: 11,
@@ -405,7 +417,7 @@ export function buildYearlyReportWorkbook(
     valueDanger: s.total_refunded_vnd > 0,
   });
   styleKeyValueRow(ws, {
-    rowIdx: 42,
+    rowIdx: 43,
     labelStartCol: 8,
     labelEndCol: 10,
     valStartCol: 11,
@@ -415,7 +427,7 @@ export function buildYearlyReportWorkbook(
     numFmt: s.refund_rate !== null ? NUM_FMT.PCT : undefined,
   });
   styleKeyValueRow(ws, {
-    rowIdx: 43,
+    rowIdx: 44,
     labelStartCol: 8,
     labelEndCol: 10,
     valStartCol: 11,
@@ -427,7 +439,7 @@ export function buildYearlyReportWorkbook(
   });
 
   // Left Bottom (A..F, Rows 41..50): Weekday Analysis (when >= 5 active days)
-  let lastContentRow = 44;
+  let lastContentRow = 45;
   if (dataset.showWeekdayAnalysis) {
     applySectionHeader(ws, 41, 1, 6, 'VII. PHÂN TÍCH THEO NGÀY TRONG TUẦN');
     styleTableHeader(
@@ -503,7 +515,7 @@ export function buildYearlyReportWorkbook(
     ws,
     footerRow,
     totalCols,
-    `Cà Phê Học Bài | Yearly Business Report (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với sheet Transactions & Refunds.`
+    `Cà Phê Học Bài | Báo cáo doanh thu năm (${dataset.periodDisplayWithStatus}). Đối chiếu khớp 100% với trang Chi tiết giao dịch & Chi tiết hoàn tiền.`
   );
 
   applyOverviewPrintSetup(ws, {

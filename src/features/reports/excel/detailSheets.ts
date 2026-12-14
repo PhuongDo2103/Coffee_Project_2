@@ -24,12 +24,12 @@ export function buildTransactionsSheet(
   workbook: ExcelJS.Workbook,
   dataset: ReportDataset
 ) {
-  const ws = workbook.addWorksheet('Transactions');
+  const ws = workbook.addWorksheet('ChiTietGiaoDich');
   const totalCols = 12;
 
   applyReportBanner(ws, {
     totalCols,
-    reportTitle: 'CHI TIẾT GIAO DỊCH THANH TOÁN (TRANSACTIONS)',
+    reportTitle: 'CHI TIẾT GIAO DỊCH THANH TOÁN',
     periodText: dataset.periodDisplayWithStatus,
     generatedText: formatExcelDateTimeHCM(dataset.generatedAtIso),
     isIncompletePeriod: dataset.isIncompletePeriod,
@@ -38,8 +38,8 @@ export function buildTransactionsSheet(
   const headers = [
     'STT',
     'Mã giao dịch',
-    'Mã phiên',
-    'Mã mica',
+    'Mã lượt',
+    'Mã thẻ',
     'Loại giao dịch',
     'Gói dịch vụ',
     'Thời điểm thanh toán',
@@ -217,13 +217,13 @@ export function buildRefundsSheet(
   workbook: ExcelJS.Workbook,
   dataset: ReportDataset
 ) {
-  const ws = workbook.addWorksheet('Refunds');
+  const ws = workbook.addWorksheet('ChiTietHoanTien');
   const totalCols = 8;
   const s = dataset.summary;
 
   applyReportBanner(ws, {
     totalCols,
-    reportTitle: 'CHI TIẾT HOÀN TIỀN (REFUNDS)',
+    reportTitle: 'CHI TIẾT HOÀN TIỀN',
     periodText: dataset.periodDisplayWithStatus,
     generatedText: formatExcelDateTimeHCM(dataset.generatedAtIso),
     isIncompletePeriod: dataset.isIncompletePeriod,
@@ -253,8 +253,8 @@ export function buildRefundsSheet(
     'STT',
     'Mã hoàn tiền',
     'Mã giao dịch gốc',
-    'Mã phiên',
-    'Mã mica',
+    'Mã lượt',
+    'Mã thẻ',
     'Số tiền hoàn',
     'Thời điểm hoàn',
     'Lý do / Ghi chú',

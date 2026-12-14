@@ -98,7 +98,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
               {snap.shop_name}
             </h1>
             <p className="mt-0.5 text-xs text-white/80">{snap.shop_address}</p>
-            <p className="text-xs text-white/80 tabular-nums">Hotline: {snap.shop_hotline}</p>
+            <p className="text-xs text-white/80 tabular-nums">Điện thoại: {snap.shop_hotline}</p>
           </div>
 
           {/* Receipt Body */}
@@ -132,15 +132,15 @@ export function ReceiptPublicView({ token }: { token: string }) {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-[#626B66] shrink-0">Mã phiên sử dụng</dt>
+                <dt className="text-[#626B66] shrink-0">Mã lượt sử dụng</dt>
                 <dd className="font-mono font-medium text-[#252B28] text-right break-all">
                   {snap.session_code}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#626B66]">Mã mica</dt>
+                <dt className="text-[#626B66]">Mã thẻ</dt>
                 <dd className="font-bold text-[#252B28] tabular-nums">
-                  Mica {snap.mica_code}
+                  Thẻ {snap.mica_code}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
@@ -164,7 +164,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
             <div className="rounded-xl bg-[#F7F7F4] border border-[#E5E8E5] p-3.5 space-y-2 text-xs sm:text-sm">
               {isExtension && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#626B66]">Phiên bắt đầu lúc</span>
+                  <span className="text-[#626B66]">Bắt đầu lúc</span>
                   <span className="font-medium text-[#252B28] tabular-nums">
                     {formatDateTimeHCM(snap.session_started_at)}
                   </span>
@@ -195,7 +195,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
             </div>
 
             <p className="text-[11px] text-[#737B76] text-center leading-relaxed">
-              Phiếu xác nhận thanh toán điện tử, không phải hóa đơn GTGT (VAT).
+              Phiếu xác nhận thanh toán điện tử, không phải hóa đơn thuế GTGT.
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
           onClick={handleDownloadPng}
           leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
         >
-          Tải phiếu về máy (PNG)
+          Lưu ảnh phiếu về máy
         </Button>
       </div>
     </div>

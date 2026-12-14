@@ -1,9 +1,11 @@
 -- =============================================================================
 -- Cà Phê Học Bài — Xóa sạch dữ liệu test trên Supabase trước ngày khai trương
--- GIỮ NGUYÊN: 20 thẻ mica (01..20), bảng giá gói (2h/4h), cấu hình quán,
+-- GIỮ NGUYÊN: 20 thẻ (01..20), bảng giá 3 gói (1h/2h/3h), cấu hình quán,
+--             tài khoản Chủ quán (owner), mã QR chấm công hiện tại,
 --             tất cả hàm RPC, bảo mật RLS và lịch pg_cron 1 phút.
--- CHỈ XÓA:    Phiên test, giao dịch test, hoàn tiền test, phiếu QR test,
---             nhật ký audit test và reset bộ đếm mã chứng từ về 001.
+-- CHỈ XÓA:    Lượt sử dụng thẻ, giao dịch, hoàn tiền, phiếu QR, nhật ký audit,
+--             phiếu nhập/xuất/kiểm kê kho, sổ cái kho, nguyên liệu test,
+--             chấm công, bảng lương, nhân viên test (giữ lại tài khoản owner).
 -- =============================================================================
 
 TRUNCATE TABLE
@@ -13,5 +15,19 @@ TRUNCATE TABLE
   public.transaction_items,
   public.transactions,
   public.sessions,
-  public.daily_code_counters
+  public.daily_code_counters,
+  public.stock_movements,
+  public.stocktake_items,
+  public.stocktake_vouchers,
+  public.stock_out_items,
+  public.stock_out_vouchers,
+  public.stock_in_items,
+  public.stock_in_vouchers,
+  public.ingredients,
+  public.payroll_audit_logs,
+  public.payroll_records,
+  public.attendance_records,
+  public.hourly_rate_history
 RESTART IDENTITY CASCADE;
+
+DELETE FROM public.employee_accounts WHERE username <> 'owner';

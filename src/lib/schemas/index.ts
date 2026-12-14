@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const packageCodeSchema = z.enum(['2h', '4h']);
+export const packageCodeSchema = z.enum(['1h', '2h', '3h']);
 export const paymentMethodSchema = z.enum(['cash', 'transfer']);
 export const cancelReasonCodeSchema = z.enum([
   'staff_mistake',
@@ -39,14 +39,14 @@ export const cancelSessionSchema = z
   .superRefine((val, ctx) => {
     if (val.reason_code === 'other' && (!val.custom_reason || val.custom_reason.length < 3)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['custom_reason'],
         message: 'Vui lòng nhập lý do hủy chi tiết (tối thiểu 3 ký tự).',
       });
     }
     if (val.has_refund && (!val.refund_amount_vnd || val.refund_amount_vnd <= 0)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['refund_amount_vnd'],
         message: 'Vui lòng nhập số tiền hoàn lớn hơn 0đ.',
       });

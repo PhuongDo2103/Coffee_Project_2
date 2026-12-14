@@ -1,4 +1,4 @@
-export type PackageCode = '2h' | '4h';
+export type PackageCode = '1h' | '2h' | '3h';
 export type PaymentMethod = 'cash' | 'transfer';
 export type SessionStatus = 'active' | 'checked_out' | 'cancelled';
 export type TransactionType = 'initial' | 'extension';
@@ -158,10 +158,12 @@ export interface RevenueReport {
   transfer_vnd: number;
   total_transactions: number;
   package_stats: {
+    initial_1h: number;
     initial_2h: number;
-    initial_4h: number;
+    initial_3h: number;
+    extension_1h: number;
     extension_2h: number;
-    extension_4h: number;
+    extension_3h: number;
   };
   daily_series: RevenueDailyPoint[];
   transactions: TransactionWithReceipt[];

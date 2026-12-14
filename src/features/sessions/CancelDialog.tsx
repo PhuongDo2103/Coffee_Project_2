@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle } from 'lucide-react';
 import { CancelReasonCode, DashboardMica } from '@/types/database';
 import { CANCEL_REASON_LABELS } from '@/lib/schemas';
-import { SERVICE_PACKAGES } from '@/lib/mock/store';
+import { SERVICE_PACKAGES } from '@/lib/constants';
 import { formatVND, parseVNDInput } from '@/lib/money';
 import { formatDateTimeHCM, formatTimeHCM } from '@/lib/time';
 import { useCancelSessionMutation } from '@/features/micas/hooks';
@@ -88,7 +88,7 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
   const handleGoToConfirm = () => {
     setErrorMsg(null);
     if (!reasonCode) {
-      setErrorMsg('Vui lòng chọn lý do hủy phiên.');
+      setErrorMsg('Vui lòng chọn lý do hủy.');
       return;
     }
     if (reasonCode === 'other' && customReason.trim().length < 3) {
@@ -129,7 +129,7 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
       }, SUCCESS_AUTO_CLOSE_MS);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Không thể hủy phiên. Vui lòng thử lại.'
+        err instanceof Error ? err.message : 'Không thể hủy lượt dùng. Vui lòng thử lại.'
       );
     }
   };
@@ -140,16 +140,16 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
       onClose={onClose}
       title={
         step === 'form'
-          ? `Hủy phiên: Mica ${activeMica.mica_code}`
+          ? `Hủy lượt: Thẻ ${activeMica.mica_code}`
           : step === 'confirm'
-            ? `Xác nhận hủy phiên: Mica ${activeMica.mica_code}`
-            : `Đã hủy phiên Mica ${activeMica.mica_code}`
+            ? `Xác nhận hủy: Thẻ ${activeMica.mica_code}`
+            : `Đã hủy Thẻ ${activeMica.mica_code}`
       }
       subtitle={
         step === 'done'
           ? undefined
           : step === 'form'
-            ? 'Hủy phiên dùng cho tình huống thao tác nhầm, khách dừng sử dụng hoặc sự cố quán.'
+            ? 'Dùng cho tình huống thao tác nhầm, khách dừng sử dụng hoặc sự cố quán.'
             : 'Vui lòng kiểm tra kỹ thông tin trước khi xác nhận hủy.'
       }
       hideHeader={step === 'done'}
@@ -184,7 +184,7 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
               loading={cancelMutation.isPending}
               className="w-full sm:w-auto"
             >
-              Xác nhận hủy phiên
+              Xác nhận hủy lượt
             </Button>
           </>
         )
@@ -203,9 +203,9 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
           {/* Session overview */}
           <div className="rounded-xl bg-[#F7F7F4] border border-[#E5E8E5] p-4 grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
             <div>
-              <span className="text-[#626B66]">Thẻ mica & gói</span>
+              <span className="text-[#626B66]">Thẻ & gói</span>
               <p className="mt-0.5 text-sm font-semibold text-[#1F2622]">
-                Mica {activeMica.mica_code} ({pkg.name})
+                Thẻ {activeMica.mica_code} ({pkg.name})
               </p>
             </div>
             <div>
@@ -406,18 +406,18 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
           <div className="flex items-start gap-3 rounded-xl bg-[#FDF2F2] border border-[#F3C5C5] p-4">
             <AlertTriangle className="h-5 w-5 text-[#C93B3B] shrink-0 mt-0.5" />
             <div className="text-sm text-[#7B2323]">
-              <p className="font-semibold">Xác nhận lần cuối trước khi hủy phiên</p>
+              <p className="font-semibold">Xác nhận lần cuối trước khi hủy</p>
               <p className="mt-1 text-xs leading-relaxed">
-                Sau khi hủy, thẻ Mica {activeMica.mica_code} sẽ trở về trạng thái trống. Toàn bộ lịch sử phiên, giao dịch thanh toán và bản ghi hoàn tiền (nếu có) vẫn được lưu trữ nguyên vẹn.
+                Sau khi hủy, Thẻ {activeMica.mica_code} sẽ trở về trạng thái trống. Toàn bộ lịch sử sử dụng, giao dịch thanh toán và bản ghi hoàn tiền (nếu có) vẫn được lưu trữ nguyên vẹn.
               </p>
             </div>
           </div>
 
           <div className="rounded-xl bg-[#F7F7F4] border border-[#E5E8E5] p-4 space-y-2.5 text-sm">
             <div className="flex justify-between gap-4">
-              <span className="text-[#626B66]">Thẻ mica</span>
+              <span className="text-[#626B66]">Mã thẻ</span>
               <span className="font-bold text-[#252B28] tabular-nums">
-                Mica {activeMica.mica_code}
+                Thẻ {activeMica.mica_code}
               </span>
             </div>
             <div className="flex justify-between gap-4">
@@ -464,12 +464,12 @@ export function CancelDialog({ mica, onClose }: CancelDialogProps) {
         >
           <SuccessCheckAnimation size="lg" />
           <h3 className="mt-4 text-lg font-semibold tracking-tight text-[#1E2521]">
-            Đã hủy phiên Mica {activeMica.mica_code}
+            Đã hủy Thẻ {activeMica.mica_code}
           </h3>
           <p className="mt-1 text-sm text-[#5A645E] max-w-[320px] leading-relaxed">
             {hasRefund
-              ? `Đã ghi nhận hoàn tiền ${formatVND(parsedRefundAmount)}. Thẻ mica đã trở về trạng thái trống.`
-              : 'Không hoàn tiền. Thẻ mica đã trở về trạng thái trống.'}
+              ? `Đã ghi nhận hoàn tiền ${formatVND(parsedRefundAmount)}. Thẻ đã trở về trạng thái trống.`
+              : 'Không hoàn tiền. Thẻ đã trở về trạng thái trống.'}
           </p>
           <div className="mt-6 h-1 w-28 rounded-full bg-[#E6EBE7] overflow-hidden">
             <motion.div

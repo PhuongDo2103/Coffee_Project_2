@@ -3,33 +3,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
 import { Eye, EyeOff } from 'lucide-react';
-import {
-  buildStaffSession,
-  loginWithStaffPasscode,
-  PASSCODE_LENGTH,
-  STAFF_AUTH_STORAGE_KEY,
-} from '@/lib/auth/staffAuth';
-import { isSupabaseMode } from '@/lib/supabase/config';
+import { PublicUser } from '@/types/operations';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 
 interface StaffLoginScreenProps {
   expiredNotice?: boolean;
-  onAuthenticated: () => void;
+  onAuthenticated: (user: PublicUser) => void;
 }
 
 export function StaffLoginScreen({
   expiredNotice = false,
   onAuthenticated,
 }: StaffLoginScreenProps) {
-  // Single underlying input prevents iOS/Android soft keyboards from resetting
-  // back to the ABC letter layer after every character.
-  const [code, setCode] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-  const [showCode, setShowCode] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
   const shakeControls = useAnimationControls();
 
   const triggerShake = () => {
@@ -41,130 +33,56 @@ export function StaffLoginScreen({
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      usernameRef.current?.focus();
     });
     return () => window.cancelAnimationFrame(id);
   }, []);
-
-  const filledCount = code.length;
-  const activeSlotIndex = Math.min(code.length, PASSCODE_LENGTH - 1);
-
-  const handleCodeChange = (rawValue: string) => {
-    setErrorMsg(null);
-    const cleaned = rawValue.replace(/\s+/g, '').slice(0, PASSCODE_LENGTH);
-    setCode(cleaned);
-  };
-
-  const handleClear = () => {
-    setCode('');
-    setErrorMsg(null);
-    inputRef.current?.focus();
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (code.length < PASSCODE_LENGTH) {
-      setErrorMsg(`Vui lòng nhập đủ ${PASSCODE_LENGTH} ký tự mã truy cập.`);
+    if (!username.trim() || !password) {
+      setErrorMsg('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
       triggerShake();
-      inputRef.current?.focus();
       return;
     }
 
     setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
 
-    if (isSupabaseMode()) {
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ passcode: code }),
-        });
-        const body = (await res.json().catch(() => ({}))) as {
-          ok?: boolean;
-          expiresAtMs?: number;
-          error?: string;
-        };
-        if (!res.ok || !body.ok) {
-          setSubmitting(false);
-          setErrorMsg(
-            body.error ?? 'Mã truy cập không đúng. Vui lòng kiểm tra và thử lại.'
-          );
-          triggerShake();
-          inputRef.current?.focus();
-          return;
-        }
-        try {
-          const localSession = buildStaffSession(Date.now(), code);
-          if (body.expiresAtMs) localSession.expiresAtMs = body.expiresAtMs;
-          window.localStorage.setItem(
-            STAFF_AUTH_STORAGE_KEY,
-            JSON.stringify(localSession)
-          );
-        } catch {
-          // Ignore storage quota errors
-        }
-        onAuthenticated();
-        return;
-      } catch {
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: PublicUser;
+        error?: string;
+      };
+
+      if (!res.ok || !body.ok || !body.user) {
         setSubmitting(false);
-        setErrorMsg('Không thể kết nối máy chủ đăng nhập. Vui lòng thử lại.');
+        setErrorMsg(body.error ?? 'Tên đăng nhập hoặc mật khẩu không đúng.');
         triggerShake();
         return;
       }
-    }
 
-    const result = loginWithStaffPasscode(code);
-    if (!result.ok) {
+      onAuthenticated(body.user);
+    } catch {
       setSubmitting(false);
-      setErrorMsg(result.error);
+      setErrorMsg('Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.');
       triggerShake();
-      inputRef.current?.focus();
-      return;
     }
-
-    onAuthenticated();
-  };
-
-  const renderPinSlot = (index: number) => {
-    const ch = code[index] ?? '';
-    const isSlotActive = isFocused && index === activeSlotIndex;
-
-    return (
-      <div
-        key={index}
-        aria-hidden="true"
-        className={cn(
-          'w-full h-11 sm:h-12 min-w-0 rounded-lg border flex items-center justify-center text-[15px] font-semibold tabular-nums transition-colors select-none',
-          errorMsg
-            ? 'border-[#C93B3B] bg-[#FFF7F7] text-[#9E2424]'
-            : isSlotActive
-              ? 'border-[#315C48] bg-white text-[#1E2521] ring-2 ring-[#315C48]/20'
-              : ch
-                ? 'border-[#315C48] bg-[#EEF4F0] text-[#1E2521]'
-                : 'border-[#C7CEC8] bg-[#FAF9F6] text-[#1E2521]'
-        )}
-      >
-        {ch ? (
-          showCode ? (
-            <span>{ch}</span>
-          ) : (
-            <span className="h-2 w-2 rounded-full bg-[#1E2521]" />
-          )
-        ) : isSlotActive ? (
-          <span className="h-4 w-[1.5px] rounded-full bg-[#315C48]" />
-        ) : null}
-      </div>
-    );
   };
 
   return (
     <div className="min-h-screen w-full bg-[#EEECE5] flex items-center justify-center p-4 sm:p-6 lg:p-10">
       {/* Desktop: Compact 50/50 Split Card | Mobile: Clean standalone login box (no photo panel) */}
-      <div className="w-full max-w-[430px] lg:max-w-[960px] lg:min-h-[550px] rounded-2xl overflow-hidden bg-white shadow-[0_24px_60px_-24px_rgba(20,29,24,0.24)] grid grid-cols-1 lg:grid-cols-2">
-        {/* LEFT 50% (Desktop only): Full Cafe Photo + Dark Scrim + Brand Top & Editorial Copy Bottom */}
+      <div className="w-full max-w-[430px] lg:max-w-[960px] lg:min-h-[560px] rounded-2xl overflow-hidden bg-white shadow-[0_24px_60px_-24px_rgba(20,29,24,0.24)] grid grid-cols-1 lg:grid-cols-2">
+        {/* LEFT 50% (Desktop only): Cafe Photo + Dark Scrim + Brand Top & Editorial Copy Bottom */}
         <div className="hidden lg:block relative bg-[#141D18] overflow-hidden min-h-full">
           <img
             src="/anhnen.jpg"
@@ -191,14 +109,14 @@ export function StaffLoginScreen({
               </span>
             </div>
 
-            <div className="ml-auto max-w-[310px] pt-10 lg:pt-0 space-y-1.5 text-right">
+            <div className="ml-auto max-w-[320px] pt-10 lg:pt-0 space-y-1.5 text-right">
               <p className="font-display text-[22px] sm:text-[25px] font-medium tracking-[-0.015em] leading-[1.24] text-[#FAF9F5]">
                 Không gian tập trung.
                 <br />
                 Vận hành gọn gàng.
               </p>
               <p className="text-xs text-white/78 leading-relaxed">
-                Quản lý 20 thẻ mica, phiên sử dụng và doanh thu nội bộ.
+                Quản lý 20 thẻ, kho nguyên liệu, chấm công nhân viên và doanh thu nội bộ.
               </p>
             </div>
           </div>
@@ -220,10 +138,10 @@ export function StaffLoginScreen({
 
             <div className="my-2 lg:my-auto w-full">
               <h1 className="font-display text-[26px] sm:text-[30px] lg:text-[32px] font-semibold tracking-[-0.02em] text-[#1E2521] leading-tight">
-                Đăng nhập quầy
+                Đăng nhập hệ thống
               </h1>
               <p className="mt-1.5 text-sm text-[#5A645E]">
-                Nhập mã truy cập 8 ký tự để bắt đầu ca làm việc.
+                Đăng nhập bằng tài khoản Chủ quán hoặc tài khoản nhân viên cá nhân.
               </p>
 
               {expiredNotice && (
@@ -231,96 +149,94 @@ export function StaffLoginScreen({
                   role="status"
                   className="mt-4 rounded-lg bg-[#FEF5E2] border border-[#EED29E] px-3.5 py-2.5 text-xs text-[#8F4B06] leading-relaxed"
                 >
-                  Phiên làm việc đã tự động kết thúc lúc 00:00. Vui lòng nhập mã để mở ca mới.
+                  Thời gian đăng nhập đã hết hoặc tài khoản đã bị khóa. Vui lòng đăng nhập lại.
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              <motion.form
+                animate={shakeControls}
+                onSubmit={handleSubmit}
+                className="mt-6 space-y-4"
+              >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <label
+                    htmlFor="login-username"
+                    className="block text-xs font-semibold text-[#1E2521] mb-1.5"
+                  >
+                    Tên đăng nhập
+                  </label>
+                  <input
+                    id="login-username"
+                    ref={usernameRef}
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="Nhập tên đăng nhập"
+                    className={cn(
+                      'w-full h-11 rounded-lg border px-3.5 text-[15px] text-[#1E2521] placeholder:text-[#8A948E] transition-colors focus-visible:outline-none focus-visible:ring-2',
+                      errorMsg
+                        ? 'border-[#C93B3B] bg-[#FFF7F7] focus-visible:border-[#B83232] focus-visible:ring-[#B83232]/20'
+                        : 'border-[#CFD4CE] bg-[#FAF9F6] focus-visible:border-[#315C48] focus-visible:bg-white focus-visible:ring-[#315C48]/20'
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label
-                      htmlFor="staff-passcode-input"
+                      htmlFor="login-password"
                       className="text-xs font-semibold text-[#1E2521]"
                     >
-                      Mã truy cập
+                      Mật khẩu
                     </label>
-                    <div className="flex items-center gap-3">
-                      {filledCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleClear}
-                          className="text-xs font-medium text-[#6C7670] hover:text-[#1E2521] transition-colors cursor-pointer rounded"
-                        >
-                          Xóa
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowCode((v) => !v);
-                          inputRef.current?.focus();
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#315C48] hover:text-[#274A39] transition-colors cursor-pointer rounded"
-                      >
-                        {showCode ? (
-                          <>
-                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Ẩn</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Hiện</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Single transparent input overlaid on 8 visual PIN boxes — zero keyboard reset on mobile */}
-                  <motion.div
-                    animate={shakeControls}
-                    className="relative"
-                    onClick={() => inputRef.current?.focus()}
-                  >
-                    <input
-                      id="staff-passcode-input"
-                      ref={inputRef}
-                      type="text"
-                      inputMode="text"
-                      autoComplete="one-time-code"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="go"
-                      maxLength={PASSCODE_LENGTH}
-                      value={code}
-                      onChange={(e) => handleCodeChange(e.target.value)}
-                      onFocus={() => setIsFocused(true)}
-                      onBlur={() => setIsFocused(false)}
-                      aria-label="Mã truy cập 8 ký tự"
-                      className="absolute inset-0 z-10 h-full w-full opacity-0 cursor-text text-[16px]"
-                    />
-
-                    <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_8px_repeat(4,minmax(0,1fr))] sm:grid-cols-[repeat(4,minmax(0,1fr))_10px_repeat(4,minmax(0,1fr))] items-center gap-1 sm:gap-1.5">
-                      {[0, 1, 2, 3].map(renderPinSlot)}
-                      <span
-                        className="h-0.5 w-2.5 mx-auto rounded-full bg-[#C7CEC8]"
-                        aria-hidden="true"
-                      />
-                      {[4, 5, 6, 7].map(renderPinSlot)}
-                    </div>
-                  </motion.div>
-
-                  {errorMsg && (
-                    <p
-                      role="alert"
-                      className="mt-2.5 text-xs font-medium text-[#B83232]"
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#315C48] hover:text-[#274A39] cursor-pointer rounded"
                     >
-                      {errorMsg}
-                    </p>
-                  )}
+                      {showPassword ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Ẩn</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Hiện</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="Nhập mật khẩu"
+                    className={cn(
+                      'w-full h-11 rounded-lg border px-3.5 text-[15px] text-[#1E2521] placeholder:text-[#8A948E] transition-colors focus-visible:outline-none focus-visible:ring-2',
+                      errorMsg
+                        ? 'border-[#C93B3B] bg-[#FFF7F7] focus-visible:border-[#B83232] focus-visible:ring-[#B83232]/20'
+                        : 'border-[#CFD4CE] bg-[#FAF9F6] focus-visible:border-[#315C48] focus-visible:bg-white focus-visible:ring-[#315C48]/20'
+                    )}
+                  />
                 </div>
+
+                {errorMsg && (
+                  <p role="alert" className="text-xs font-medium text-[#B83232]">
+                    {errorMsg}
+                  </p>
+                )}
 
                 <Button
                   type="submit"
@@ -329,13 +245,13 @@ export function StaffLoginScreen({
                   loading={submitting}
                   className="w-full h-11 rounded-lg text-sm font-semibold"
                 >
-                  Vào quản lý quầy
+                  Đăng nhập
                 </Button>
-              </form>
+              </motion.form>
             </div>
 
-            <p className="mt-6 lg:mt-0 text-xs text-[#6C7670] text-center">
-              Phiên tự động đăng xuất lúc 00:00 mỗi ngày.
+            <p className="mt-5 lg:mt-0 text-xs text-[#6C7670] text-center">
+              Tự động đăng xuất lúc 00:00 mỗi ngày.
             </p>
           </div>
         </div>

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { DashboardMica } from '@/types/database';
-import { SERVICE_PACKAGES } from '@/lib/mock/store';
+import { SERVICE_PACKAGES } from '@/lib/constants';
 import {
   formatDateTimeHCM,
   formatDuration,
@@ -81,7 +81,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Không thể checkout phiên. Vui lòng thử lại.'
+          : 'Không thể thanh toán. Vui lòng thử lại.'
       );
     }
   };
@@ -92,13 +92,13 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
       onClose={onClose}
       title={
         step === 'success'
-          ? `Đã checkout Mica ${activeMica.mica_code}`
-          : `Checkout: Mica ${activeMica.mica_code}`
+          ? `Đã thanh toán Thẻ ${activeMica.mica_code}`
+          : `Thanh toán: Thẻ ${activeMica.mica_code}`
       }
       subtitle={
         step === 'success'
           ? undefined
-          : 'Xác nhận kết thúc phiên sử dụng cho khách.'
+          : 'Xác nhận kết thúc lượt sử dụng cho khách.'
       }
       hideHeader={step === 'success'}
       maxWidthClass="sm:max-w-md"
@@ -120,7 +120,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
               loading={checkoutMutation.isPending}
               className="w-full sm:w-auto"
             >
-              Xác nhận checkout
+              Xác nhận thanh toán
             </Button>
           </>
         )
@@ -138,9 +138,9 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
           >
             <div className="rounded-xl bg-[#F7F7F4] border border-[#E4E6E1] p-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-[#626B66]">Mã mica</span>
+                <span className="text-[#626B66]">Mã thẻ</span>
                 <span className="font-bold text-[#252B28] tabular-nums">
-                  Mica {activeMica.mica_code}
+                  Thẻ {activeMica.mica_code}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -176,7 +176,7 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
             </div>
 
             <p className="text-xs text-[#626B66] leading-relaxed">
-              Vui lòng kiểm tra kỹ mã mica và thông tin phiên trước khi xác nhận. Sau khi checkout, phiên sẽ kết thúc ngay, thẻ trở về trạng thái trống và không phát sinh thanh toán mới.
+              Vui lòng kiểm tra kỹ mã thẻ và thông tin trước khi xác nhận. Sau khi thanh toán, lượt sử dụng sẽ kết thúc ngay, thẻ trở về trạng thái trống và không phát sinh khoản thu mới.
             </p>
 
             {errorMsg && (
@@ -202,10 +202,10 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
             <SuccessCheckAnimation size="lg" />
 
             <h3 className="mt-4 text-lg font-semibold tracking-tight text-[#1E2521]">
-              Đã checkout Mica {activeMica.mica_code}
+              Đã thanh toán Thẻ {activeMica.mica_code}
             </h3>
             <p className="mt-1 text-sm text-[#5A645E] max-w-[300px] leading-relaxed">
-              Phiên sử dụng đã kết thúc và thẻ mica đã trở về trạng thái trống.
+              Lượt sử dụng đã kết thúc và thẻ đã trở về trạng thái trống.
             </p>
 
             <div className="mt-6 h-1 w-28 rounded-full bg-[#E6EBE7] overflow-hidden">

@@ -15,14 +15,14 @@ export function MicaStats({ total, active, available, warningCount }: MicaStatsP
 
   return (
     <section
-      aria-label="Thống kê nhanh 20 thẻ mica"
+      aria-label="Thống kê nhanh 20 thẻ"
       className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
     >
       {/* Card 1: Total Micas */}
       <div className="rounded-xl bg-white border border-[#DCDCD3] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between min-h-[84px] sm:min-h-[96px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs sm:text-[13px] font-medium text-[#5A645E]">
-            Tổng số mica
+            Tổng số thẻ
           </span>
           <span className="hidden sm:inline text-xs font-medium text-[#7A837E] tabular-nums">
             Thẻ 01 – 20

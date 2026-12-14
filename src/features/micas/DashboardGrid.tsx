@@ -15,9 +15,11 @@ import { CheckoutDialog } from '@/features/sessions/CheckoutDialog';
 import { CancelDialog } from '@/features/sessions/CancelDialog';
 import { SessionDetailDrawer } from '@/features/sessions/SessionDetailDrawer';
 import { ReceiptQRModal } from '@/features/payments/ReceiptQRModal';
+import { HistoryView } from '@/features/payments/HistoryView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 
+type DashboardViewMode = 'cards' | 'history';
 type FilterTab = 'all' | 'active' | 'warning' | 'available';
 
 export function DashboardGrid() {
@@ -26,8 +28,17 @@ export function DashboardGrid() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
+  const [viewMode, setViewMode] = useState<DashboardViewMode>('cards');
   const [filter, setFilter] = useState<FilterTab>('all');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'history') {
+      setViewMode('history');
+    }
+  }, []);
 
   const [startTarget, setStartTarget] = useState<DashboardMica | null>(null);
   const [extendTarget, setExtendTarget] = useState<DashboardMica | null>(null);
@@ -53,8 +64,8 @@ export function DashboardGrid() {
           queryClient.invalidateQueries({ queryKey: ['sessions'] });
           showToast({
             kind: 'info',
-            title: `Tự động checkout: Mica ${autoCheckedOutMicas.join(', ')}`,
-            description: 'Phiên đã hết giờ và thẻ mica đã trở về trạng thái trống.',
+            title: `Tự động kết thúc: Thẻ ${autoCheckedOutMicas.join(', ')}`,
+            description: 'Đã hết giờ và thẻ đã trở về trạng thái trống.',
           });
         }
 
@@ -62,7 +73,7 @@ export function DashboardGrid() {
           queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboardMicas });
           showToast({
             kind: 'warning',
-            title: `Sắp hết giờ: Mica ${newlyWarnedMicas.join(', ')}`,
+            title: `Sắp hết giờ: Thẻ ${newlyWarnedMicas.join(', ')}`,
             description: 'Còn dưới 15 phút, vui lòng thông báo cho khách.',
           });
         }
@@ -71,7 +82,7 @@ export function DashboardGrid() {
       }
     };
 
-    const intervalMs = dataRepository.isSupabase() ? 15_000 : 5_000;
+    const intervalMs = 15_000;
     const id = window.setInterval(() => {
       void tick();
     }, intervalMs);
@@ -101,7 +112,7 @@ export function DashboardGrid() {
     const q = search.trim().toLowerCase();
     return micas.filter((m) => {
       if (q) {
-        const label = `mica ${m.mica_code} ${m.mica_code}`.toLowerCase();
+        const label = `thẻ the mica ${m.mica_code} ${m.mica_code}`.toLowerCase();
         if (!label.includes(q)) return false;
       }
       if (filter === 'available') return !m.active_session;
@@ -119,99 +130,120 @@ export function DashboardGrid() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div>
-        <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
-          Quản lý thẻ mica
-        </h1>
-        <p className="mt-1 text-sm text-[#5A645E]">
-          Theo dõi trạng thái, thời gian sử dụng và thao tác phiên cho 20 thẻ mica.
-        </p>
-      </div>
-
-      {/* Unified Stat Strip */}
-      <MicaStats
-        total={counts.total}
-        active={counts.active}
-        available={counts.available}
-        warningCount={counts.warning}
-      />
-
-      {/* Clean Filter & Search Row */}
+      {/* Page Header + Clean Right-Aligned Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
+            Quản lý thẻ
+          </h1>
+          <p className="mt-1 text-sm text-[#5A645E]">
+            {viewMode === 'cards'
+              ? 'Theo dõi trạng thái, thời gian sử dụng và thao tác cho 20 thẻ.'
+              : 'Tra cứu lượt sử dụng, giao dịch thanh toán, hoàn tiền và mở lại phiếu QR.'}
+          </p>
+        </div>
+
         <SegmentedTabs
-          layoutId="dashboard-filter-tab"
-          ariaLabel="Lọc trạng thái mica"
-          value={filter}
-          onChange={setFilter}
+          layoutId="dashboard-view-mode"
+          ariaLabel="Chế độ xem quản lý thẻ"
+          value={viewMode}
+          onChange={setViewMode}
           options={[
-            { id: 'all', label: `Tất cả (${counts.total})` },
-            { id: 'active', label: `Đang sử dụng (${counts.active})` },
-            { id: 'warning', label: `Sắp hết giờ (${counts.warning})` },
-            { id: 'available', label: `Còn trống (${counts.available})` },
+            { id: 'cards', label: '20 thẻ hiện tại' },
+            { id: 'history', label: 'Lịch sử thẻ' },
           ]}
         />
-
-        <div className="relative w-full sm:w-56">
-          <Search
-            className="h-4 w-4 text-[#747E78] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            name="mica-search"
-            autoComplete="off"
-            spellCheck={false}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm mã mica…"
-            aria-label="Tìm mã mica"
-            className="w-full h-9 rounded-lg bg-white border border-[#E4E6E1] pl-9 pr-3 text-sm text-[#1E2521] placeholder:text-[#848E88] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
-          />
-        </div>
       </div>
 
-      {/* 20-Mica Grid */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
-          {Array.from({ length: 10 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="min-h-[196px] rounded-xl bg-white border border-[#E4E6E1] animate-pulse"
-            />
-          ))}
-        </div>
-      ) : filteredMicas.length === 0 ? (
-        <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 px-4 text-center">
-          <p className="text-sm text-[#5A645E]">
-            Không có thẻ mica nào phù hợp với bộ lọc.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setFilter('all');
-              setSearch('');
-            }}
-            className="mt-2.5 inline-flex items-center rounded-lg bg-[#E9F0EA] hover:bg-[#DCE8DE] px-3 py-1.5 text-xs font-semibold text-[#274A39] transition-colors cursor-pointer"
-          >
-            Hiển thị tất cả 20 thẻ
-          </button>
-        </div>
+      {viewMode === 'history' ? (
+        <HistoryView embedded />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
-          {filteredMicas.map((mica) => (
-            <MicaCard
-              key={mica.mica_id}
-              mica={mica}
-              nowMs={nowMs}
-              onStart={(m) => setStartTarget(m)}
-              onExtend={(m) => setExtendTarget(m)}
-              onCheckout={(m) => setCheckoutTarget(m)}
-              onCancel={(m) => setCancelTarget(m)}
-              onOpenDetail={(sid) => setDetailSessionId(sid)}
+        <>
+          {/* Unified Stat Strip */}
+          <MicaStats
+            total={counts.total}
+            active={counts.active}
+            available={counts.available}
+            warningCount={counts.warning}
+          />
+
+          {/* Clean Filter & Search Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <SegmentedTabs
+              layoutId="dashboard-filter-tab"
+              ariaLabel="Lọc trạng thái thẻ"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { id: 'all', label: `Tất cả (${counts.total})` },
+                { id: 'active', label: `Đang sử dụng (${counts.active})` },
+                { id: 'warning', label: `Sắp hết giờ (${counts.warning})` },
+                { id: 'available', label: `Còn trống (${counts.available})` },
+              ]}
             />
-          ))}
-        </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search
+                className="h-4 w-4 text-[#747E78] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                name="mica-search"
+                autoComplete="off"
+                spellCheck={false}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm mã thẻ…"
+                aria-label="Tìm mã thẻ"
+                className="w-full h-9 rounded-lg bg-white border border-[#E4E6E1] pl-9 pr-3 text-sm text-[#1E2521] placeholder:text-[#848E88] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* 20-Mica Grid */}
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
+              {Array.from({ length: 10 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="min-h-[196px] rounded-xl bg-white border border-[#E4E6E1] animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredMicas.length === 0 ? (
+            <div className="rounded-xl bg-white border border-[#E4E6E1] py-12 px-4 text-center">
+              <p className="text-sm text-[#5A645E]">
+                Không có thẻ nào phù hợp với bộ lọc.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('all');
+                  setSearch('');
+                }}
+                className="mt-2.5 inline-flex items-center rounded-lg bg-[#E9F0EA] hover:bg-[#DCE8DE] px-3 py-1.5 text-xs font-semibold text-[#274A39] transition-colors cursor-pointer"
+              >
+                Hiển thị tất cả 20 thẻ
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1680px]:grid-cols-5 gap-4">
+              {filteredMicas.map((mica) => (
+                <MicaCard
+                  key={mica.mica_id}
+                  mica={mica}
+                  nowMs={nowMs}
+                  onStart={(m) => setStartTarget(m)}
+                  onExtend={(m) => setExtendTarget(m)}
+                  onCheckout={(m) => setCheckoutTarget(m)}
+                  onCancel={(m) => setCancelTarget(m)}
+                  onOpenDetail={(sid) => setDetailSessionId(sid)}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       {/* Modals & Drawer */}

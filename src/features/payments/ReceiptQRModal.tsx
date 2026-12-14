@@ -108,8 +108,8 @@ export function ReceiptQRModal({
               </p>
               <p className="mt-0.5 text-xs text-[#3C5849]">
                 {isExtension
-                  ? `Đã gia hạn ${snap.package_name} cho Mica ${snap.mica_code}`
-                  : `Đã mở phiên ${snap.package_name} cho Mica ${snap.mica_code}`}
+                  ? `Đã gia hạn ${snap.package_name} cho Thẻ ${snap.mica_code}`
+                  : `Đã mở ${snap.package_name} cho Thẻ ${snap.mica_code}`}
               </p>
             </div>
           </div>
@@ -141,7 +141,7 @@ export function ReceiptQRModal({
             <div className="flex items-center gap-2.5">
               <MicaTagIcon code={snap.mica_code} state="active" size="sm" />
               <span className="font-bold text-base text-[#1F2622] tabular-nums">
-                Mica {snap.mica_code}
+                Thẻ {snap.mica_code}
               </span>
             </div>
             <StatusBadge kind={snap.transaction_type} />
@@ -161,7 +161,7 @@ export function ReceiptQRModal({
               </span>
             </div>
             <div className="flex justify-between sm:flex-col">
-              <span className="text-[#626B66] text-xs">Mã phiên</span>
+              <span className="text-[#626B66] text-xs">Mã lượt</span>
               <span className="font-mono font-medium text-[#252B28]">
                 {snap.session_code}
               </span>
@@ -187,7 +187,7 @@ export function ReceiptQRModal({
           <div className="pt-2.5 mt-1 border-t border-[#EEF0EE] space-y-1.5 text-xs sm:text-sm">
             {isExtension && (
               <div className="flex justify-between gap-2">
-                <span className="text-[#626B66]">Bắt đầu phiên ban đầu</span>
+                <span className="text-[#626B66]">Bắt đầu ban đầu</span>
                 <span className="font-medium text-[#252B28] tabular-nums">
                   {formatDateTimeHCM(snap.session_started_at)}
                 </span>

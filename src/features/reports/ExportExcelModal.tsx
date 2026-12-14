@@ -30,24 +30,24 @@ const TYPE_OPTIONS: Array<{ id: ExportType; label: string; short: string }> = [
 
 const TEMPLATE_CONTENTS: Record<ExportType, string[]> = {
   daily: [
-    'Sheet Daily_Overview: 6 KPI ngày, cơ cấu thanh toán, doanh thu theo gói 2h/4h, tỷ lệ gia hạn, hoàn tiền, biểu đồ & bảng 24 khung giờ (00:00–23:00)',
-    'Sheet Transactions: Chi tiết toàn bộ giao dịch thanh toán trong ngày',
-    'Sheet Refunds: Chi tiết các khoản hoàn tiền phát sinh trong ngày',
+    'Trang Tổng quan ngày: 6 chỉ số doanh thu ngày, cơ cấu thanh toán, doanh thu theo gói 1 tiếng/2 tiếng/3 tiếng, tỷ lệ gia hạn, hoàn tiền, biểu đồ & bảng 24 khung giờ (00:00–23:00)',
+    'Trang Chi tiết giao dịch: Toàn bộ giao dịch thanh toán trong ngày',
+    'Trang Chi tiết hoàn tiền: Các khoản hoàn tiền phát sinh trong ngày',
   ],
   monthly: [
-    'Sheet Monthly_Overview: 6 KPI tháng, biểu đồ xu hướng theo ngày, cơ cấu thanh toán, doanh thu gói & tỷ lệ gia hạn, phân tích thứ trong tuần và bảng đủ các ngày trong tháng',
-    'Sheet Transactions: Chi tiết toàn bộ giao dịch trong tháng',
-    'Sheet Refunds: Chi tiết các khoản hoàn tiền phát sinh trong tháng',
+    'Trang Tổng quan tháng: 6 chỉ số tháng, biểu đồ xu hướng theo ngày, cơ cấu thanh toán, doanh thu gói & tỷ lệ gia hạn, phân tích thứ trong tuần và bảng đủ các ngày trong tháng',
+    'Trang Chi tiết giao dịch: Toàn bộ giao dịch trong tháng',
+    'Trang Chi tiết hoàn tiền: Các khoản hoàn tiền phát sinh trong tháng',
   ],
   yearly: [
-    'Sheet Yearly_Overview: 6 KPI năm, biểu đồ cột + đường 12 tháng, bảng tổng hợp 12 tháng, phân tích thanh toán, doanh thu gói, hoàn tiền và thứ trong tuần',
-    'Sheet Transactions: Chi tiết toàn bộ giao dịch trong năm',
-    'Sheet Refunds: Chi tiết các khoản hoàn tiền phát sinh trong năm',
+    'Trang Tổng quan năm: 6 chỉ số năm, biểu đồ cột + đường 12 tháng, bảng tổng hợp 12 tháng, phân tích thanh toán, doanh thu gói, hoàn tiền và thứ trong tuần',
+    'Trang Chi tiết giao dịch: Toàn bộ giao dịch trong năm',
+    'Trang Chi tiết hoàn tiền: Các khoản hoàn tiền phát sinh trong năm',
   ],
   custom: [
-    'Sheet Custom_Overview: 6 KPI tổng quan, biểu đồ doanh thu theo ngày, cơ cấu thanh toán, doanh thu gói, tỷ lệ gia hạn và bảng tổng hợp theo ngày',
-    'Sheet Transactions: Chi tiết giao dịch trong khoảng thời gian',
-    'Sheet Refunds: Chi tiết hoàn tiền trong khoảng thời gian',
+    'Trang Tổng quan theo kỳ: 6 chỉ số tổng quan, biểu đồ doanh thu theo ngày, cơ cấu thanh toán, doanh thu gói, tỷ lệ gia hạn và bảng tổng hợp theo ngày',
+    'Trang Chi tiết giao dịch: Giao dịch trong khoảng thời gian đã chọn',
+    'Trang Chi tiết hoàn tiền: Hoàn tiền trong khoảng thời gian đã chọn',
   ],
 };
 
@@ -118,14 +118,14 @@ export function ExportExcelModal({
       setExportedFile(fileName);
       showToast({
         kind: 'success',
-        title: 'Đã xuất file Excel thành công',
+        title: 'Đã xuất tệp Excel thành công',
         description: fileName,
       });
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Không thể tạo file Excel. Vui lòng thử lại.'
+          : 'Không thể tạo tệp Excel. Vui lòng thử lại.'
       );
     } finally {
       setExporting(false);
@@ -136,8 +136,8 @@ export function ExportExcelModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Xuất báo cáo Excel (.xlsx)"
-      subtitle="Mỗi loại báo cáo sử dụng template, bố cục và biểu đồ thiết kế riêng."
+      title="Xuất báo cáo Excel"
+      subtitle="Mỗi loại báo cáo sử dụng mẫu trình bày, bố cục và biểu đồ thiết kế riêng."
       maxWidthClass={exportedFile ? 'sm:max-w-md' : 'sm:max-w-xl'}
       mobileCentered={Boolean(exportedFile)}
       preventBackdropClose={exporting}
@@ -172,7 +172,7 @@ export function ExportExcelModal({
               leftIcon={<FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}
               className="w-full sm:w-auto"
             >
-              {exporting ? 'Đang tạo file Excel…' : 'Xuất Excel'}
+              {exporting ? 'Đang tạo tệp Excel…' : 'Xuất Excel'}
             </Button>
           </>
         )
@@ -182,7 +182,7 @@ export function ExportExcelModal({
         <div className="py-8 px-4 flex flex-col items-center text-center">
           <SuccessCheckAnimation size="lg" />
           <h3 className="mt-4 text-lg font-bold text-[#1F2622]">
-            Tạo file Excel thành công
+            Tạo tệp Excel thành công
           </h3>
           <p className="mt-1.5 text-sm text-[#5E6762]">
             Trình duyệt đã bắt đầu tải xuống báo cáo của bạn.
@@ -328,7 +328,7 @@ export function ExportExcelModal({
         {/* 3. Expected Filename + Template Contents Preview */}
         <div className="rounded-xl bg-[#F7F7F4] border border-[#E6E9E6] p-4 space-y-3">
           <div>
-            <span className="text-xs text-[#626B66]">Tên file dự kiến</span>
+            <span className="text-xs text-[#626B66]">Tên tệp dự kiến</span>
             <p className="mt-0.5 font-mono text-xs sm:text-sm font-semibold text-[#315C48] break-all">
               {expectedFileName}
             </p>
@@ -336,7 +336,7 @@ export function ExportExcelModal({
 
           <div className="pt-2.5 border-t border-[#E6E9E6]">
             <span className="text-xs font-medium text-[#252B28]">
-              Nội dung trong file Excel:
+              Nội dung trong tệp Excel:
             </span>
             <ul className="mt-1.5 space-y-1 text-xs text-[#5A635E] list-disc pl-4 leading-relaxed">
               {TEMPLATE_CONTENTS[type].map((line) => (

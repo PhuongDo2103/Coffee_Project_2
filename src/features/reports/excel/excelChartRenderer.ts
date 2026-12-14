@@ -292,14 +292,16 @@ export function renderDonutChartPng(opts: {
 }
 
 /**
- * Grouped Bar Chart comparing Initial vs Extension counts for 2h and 4h packages.
+ * Grouped Bar Chart comparing Initial vs Extension counts for 1h, 2h and 3h packages.
  */
 export function renderGroupedBarChartPng(opts: {
   title: string;
+  initial1h: number;
+  extension1h: number;
   initial2h: number;
   extension2h: number;
-  initial4h: number;
-  extension4h: number;
+  initial3h: number;
+  extension3h: number;
   width?: number;
   height?: number;
 }): string | null {
@@ -335,10 +337,12 @@ export function renderGroupedBarChartPng(opts: {
 
   const maxVal = Math.max(
     4,
+    opts.initial1h,
+    opts.extension1h,
     opts.initial2h,
     opts.extension2h,
-    opts.initial4h,
-    opts.extension4h
+    opts.initial3h,
+    opts.extension3h
   );
   const roundedMax = Math.ceil(maxVal * 1.2);
 
@@ -358,13 +362,14 @@ export function renderGroupedBarChartPng(opts: {
   }
 
   const groups = [
+    { label: 'Gói 1 tiếng', a: opts.initial1h, b: opts.extension1h },
     { label: 'Gói 2 tiếng', a: opts.initial2h, b: opts.extension2h },
-    { label: 'Gói 4 tiếng', a: opts.initial4h, b: opts.extension4h },
+    { label: 'Gói 3 tiếng', a: opts.initial3h, b: opts.extension3h },
   ];
 
   const groupW = plotW / groups.length;
-  const barW = 30;
-  const gap = 8;
+  const barW = 22;
+  const gap = 6;
 
   groups.forEach((g, idx) => {
     const center = padLeft + groupW * idx + groupW / 2;

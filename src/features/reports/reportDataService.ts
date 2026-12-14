@@ -1,4 +1,3 @@
-import { MockCoffeeTimeEngine } from '@/lib/mock/service';
 import { dataRepository } from '@/lib/data/repository';
 import { serverClock } from '@/lib/time';
 import {
@@ -9,27 +8,13 @@ import {
 } from './reportCalculations';
 
 /**
- * Fetches & aggregates report data for Daily, Monthly, Yearly, or Custom periods.
- * - Accepts an explicit `engine` instance for deterministic Vitest unit tests.
- * - In app runtime, automatically routes through `dataRepository` (Supabase when configured, Mock Data otherwise).
+ * Fetches & aggregates report data for Daily, Monthly, Yearly, or Custom periods
+ * directly from Supabase via `/api/reports/records`.
  */
 export async function fetchReportDataset(
-  period: ReportPeriodSpec,
-  engine?: MockCoffeeTimeEngine
+  period: ReportPeriodSpec
 ): Promise<ReportDataset> {
   const { fromIso, toExclusiveIso } = resolveReportRange(period);
-
-  if (engine) {
-    const { transactions, refunds } = engine.queryReportRecords(fromIso, toExclusiveIso);
-    return buildReportDataset({
-      period,
-      fromIso,
-      toExclusiveIso,
-      generatedAtIso: serverClock.nowIso(),
-      transactions,
-      refunds,
-    });
-  }
 
   const { transactions, refunds, serverTime } = await dataRepository.queryReportRecords(
     fromIso,
