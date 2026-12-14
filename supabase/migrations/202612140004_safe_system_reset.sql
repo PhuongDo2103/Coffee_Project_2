@@ -354,7 +354,7 @@ BEGIN
   IF p_reset_key IS NOT NULL
      AND extensions.crypt(p_reset_key, v_cfg.reset_key_hash) = v_cfg.reset_key_hash THEN
     UPDATE public.login_rate_limits
-    SET failed_attempts = 0, lockout_level = 0, locked_until = NULL, updated_at = v_now
+    SET consecutive_failures = 0, lockout_level = 0, locked_until = NULL, updated_at = v_now
     WHERE bucket_key IN (v_acct_bucket, v_ip_bucket);
 
     INSERT INTO public.system_reset_audit_logs (
@@ -372,22 +372,22 @@ BEGIN
   END IF;
 
   -- Sai Reset Key -> tăng bộ đếm (tối đa 3 lần sai -> khóa 15p -> 30p -> 60p)
-  v_new_fails := v_acct_rl.failed_attempts + 1;
+  v_new_fails := v_acct_rl.consecutive_failures + 1;
   IF v_new_fails >= 3 THEN
     v_new_level := LEAST(3, v_acct_rl.lockout_level + 1);
     v_lock_secs := public.compute_reset_key_lockout_seconds(v_new_level);
     v_max_locked_until := v_now + make_interval(secs => v_lock_secs);
 
     UPDATE public.login_rate_limits
-    SET failed_attempts = 0, lockout_level = v_new_level, locked_until = v_max_locked_until, updated_at = v_now
+    SET consecutive_failures = 0, lockout_level = v_new_level, locked_until = v_max_locked_until, last_failed_at = v_now, updated_at = v_now
     WHERE bucket_key = v_acct_bucket;
   ELSE
     UPDATE public.login_rate_limits
-    SET failed_attempts = v_new_fails, locked_until = NULL, updated_at = v_now
+    SET consecutive_failures = v_new_fails, locked_until = NULL, last_failed_at = v_now, updated_at = v_now
     WHERE bucket_key = v_acct_bucket;
   END IF;
 
-  v_new_fails := v_ip_rl.failed_attempts + 1;
+  v_new_fails := v_ip_rl.consecutive_failures + 1;
   IF v_new_fails >= 3 THEN
     v_new_level := LEAST(3, v_ip_rl.lockout_level + 1);
     v_lock_secs := public.compute_reset_key_lockout_seconds(v_new_level);
@@ -396,11 +396,11 @@ BEGIN
     END IF;
 
     UPDATE public.login_rate_limits
-    SET failed_attempts = 0, lockout_level = v_new_level, locked_until = v_now + make_interval(secs => v_lock_secs), updated_at = v_now
+    SET consecutive_failures = 0, lockout_level = v_new_level, locked_until = v_now + make_interval(secs => v_lock_secs), last_failed_at = v_now, updated_at = v_now
     WHERE bucket_key = v_ip_bucket;
   ELSE
     UPDATE public.login_rate_limits
-    SET failed_attempts = v_new_fails, locked_until = NULL, updated_at = v_now
+    SET consecutive_failures = v_new_fails, locked_until = NULL, last_failed_at = v_now, updated_at = v_now
     WHERE bucket_key = v_ip_bucket;
   END IF;
 
@@ -433,7 +433,7 @@ BEGIN
   RETURN jsonb_build_object(
     'ok', false,
     'status', 401,
-    'remaining_attempts', GREATEST(0, 3 - (v_acct_rl.failed_attempts + 1)),
+    'remaining_attempts', GREATEST(0, 3 - (v_acct_rl.consecutive_failures + 1)),
     'error', 'Reset Key không đúng. Vui lòng kiểm tra lại.'
   );
 END;
@@ -600,6 +600,35 @@ END;
 $$;
 
 -- -----------------------------------------------------------------------------
+-- 8b. Cập nhật 2 hàm trigger bất biến để CHỈ cho phép DELETE trong giao dịch
+--     Reset đã xác minh (`cphb.allow_verified_reset = 'on'`, local transaction).
+--     Mọi thao tác UPDATE/DELETE thông thường vẫn bị chặn tuyệt đối.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.prevent_financial_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND current_setting('cphb.allow_verified_reset', true) = 'on' THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'Bảng % là dữ liệu kế toán bất biến (append-only), không cho phép %.', TG_TABLE_NAME, TG_OP;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.prevent_immutable_stock_movements()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND current_setting('cphb.allow_verified_reset', true) = 'on' THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'Không được phép sửa hoặc xóa sổ cái kho (stock_movements).';
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
 -- 9. RPC: execute_verified_system_reset — Thực hiện Reset nguyên tử sau khi có Backup
 --    Kiểm tra lại toàn bộ điều kiện bảo mật ngay trong giao dịch:
 --      - Quyền Owner đang hoạt động
@@ -716,6 +745,9 @@ BEGIN
   --             employee_accounts (role = 'owner'), shop_qr_tokens,
   --             login_rate_limits, system_reset_*
   -- =========================================================================
+
+  -- Mở cờ cục bộ CHỈ trong transaction Reset đã xác minh để xóa sổ cái append-only
+  PERFORM set_config('cphb.allow_verified_reset', 'on', true);
 
   -- 1. Nhóm Thẻ / Giao dịch / Phiếu QR / Nhật ký phiên
   DELETE FROM public.receipts;

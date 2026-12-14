@@ -768,4 +768,19 @@ describe('Safe Owner-Only System Reset (Security, RBAC, Backup, Rate Limit & Wor
     expect(sim.executeRpcCallCount).toBe(1);
     expect(sim.backups).toHaveLength(1);
   });
+
+  it('SQL migration matches real login_rate_limits.consecutive_failures column and scopes append-only trigger bypass to verified reset transaction', () => {
+    const fs = require('fs') as typeof import('fs');
+    const path = require('path') as typeof import('path');
+    for (const rel of [
+      'supabase/migrations/202612140004_safe_system_reset.sql',
+      'supabase/full_setup.sql',
+    ]) {
+      const sql = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+      expect(sql).not.toContain('failed_attempts');
+      expect(sql).toContain('consecutive_failures');
+      expect(sql).toContain("set_config('cphb.allow_verified_reset', 'on', true)");
+      expect(sql).toContain("current_setting('cphb.allow_verified_reset', true) = 'on'");
+    }
+  });
 });
