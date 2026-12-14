@@ -21,15 +21,15 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS public.shop_settings (
   id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   shop_name TEXT NOT NULL DEFAULT 'Cà Phê Học Bài',
-  shop_address TEXT NOT NULL DEFAULT 'TP. Hồ Chí Minh',
-  shop_hotline TEXT NOT NULL DEFAULT '0900 000 000',
+  shop_address TEXT NOT NULL DEFAULT '30 Trung Mỹ Tây 1, phường Trung Mỹ Tây',
+  shop_hotline TEXT NOT NULL DEFAULT '0909805403',
   timezone TEXT NOT NULL DEFAULT 'Asia/Ho_Chi_Minh',
   warning_threshold_minutes SMALLINT NOT NULL DEFAULT 15 CHECK (warning_threshold_minutes > 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 INSERT INTO public.shop_settings (id, shop_name, shop_address, shop_hotline, timezone, warning_threshold_minutes)
-VALUES (1, 'Cà Phê Học Bài', '128 Nguyễn Thị Minh Khai, Quận 3, TP.HCM', '0909 123 456', 'Asia/Ho_Chi_Minh', 15)
+VALUES (1, 'Cà Phê Học Bài', '30 Trung Mỹ Tây 1, phường Trung Mỹ Tây', '0909805403', 'Asia/Ho_Chi_Minh', 15)
 ON CONFLICT (id) DO NOTHING;
 
 -- -----------------------------------------------------------------------------

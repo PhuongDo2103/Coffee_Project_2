@@ -203,7 +203,7 @@ export function ReceiptQRModal({
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-[#5A645E]">
-                {isExtension ? 'Giờ hết hạn mới' : 'Giờ hết hạn'}
+                {isExtension ? 'Giờ kết thúc mới' : 'Giờ kết thúc'}
               </span>
               <span className="font-semibold text-[#315C48] tabular-nums text-right">
                 {formatDateTimeHCM(snap.period_end)}

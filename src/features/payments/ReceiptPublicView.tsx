@@ -180,7 +180,7 @@ export function ReceiptPublicView({ token }: { token: string }) {
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[#626B66]">
-                  {isExtension ? 'Giờ hết hạn mới' : 'Giờ hết hạn'}
+                  {isExtension ? 'Giờ kết thúc mới' : 'Giờ kết thúc'}
                 </span>
                 <span className="font-bold text-[#315C48] tabular-nums">
                   {formatDateTimeHCM(snap.period_end)}

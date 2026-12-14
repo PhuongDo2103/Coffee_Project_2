@@ -7,8 +7,8 @@ import {
 
 export const SHOP_INFO = {
   name: 'Cà Phê Học Bài',
-  address: '128 Nguyễn Thị Minh Khai, Quận 3, TP.HCM',
-  hotline: '0909 123 456',
+  address: '30 Trung Mỹ Tây 1, phường Trung Mỹ Tây',
+  hotline: '0909805403',
 };
 
 export const PACKAGE_CODES: readonly PackageCode[] = ['1h', '2h', '3h'] as const;
