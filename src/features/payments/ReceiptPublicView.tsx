@@ -189,10 +189,11 @@ export function ReceiptPublicView({ token }: { token: string }) {
         return;
       }
 
-      const isMobile =
+      // Only use Web Share API on iOS (which has "Save Image"); Android Chrome downloads PNG directly
+      const isIOS =
         typeof navigator !== 'undefined' &&
-        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (isMobile && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+        /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isIOS && typeof navigator.share === 'function' && typeof File !== 'undefined') {
         try {
           const file = new File([blob], fileName, { type: 'image/png' });
           if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {

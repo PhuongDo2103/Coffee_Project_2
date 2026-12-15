@@ -1369,7 +1369,7 @@ export function ReviewStocktakeModal({
       open={Boolean(voucher)}
       onClose={onClose}
       title={`Duyệt kiểm kê: ${activeVoucher.stocktake_code}`}
-      subtitle={`Gồm ${activeVoucher.items.length} nguyên liệu. Chủ quán duyệt hoặc từ chối toàn bộ phiếu (không duyệt một phần).`}
+      subtitle={`Gồm ${activeVoucher.items.length} nguyên liệu. Duyệt hoặc từ chối phiếu này (áp dụng cho tất cả dòng trong phiếu).`}
       maxWidthClass="sm:max-w-2xl"
       preventBackdropClose={Boolean(busyAction)}
       footer={
@@ -1381,7 +1381,7 @@ export function ReviewStocktakeModal({
             disabled={Boolean(busyAction)}
             className="w-full sm:w-auto"
           >
-            Từ chối toàn bộ phiếu
+            Từ chối phiếu này
           </Button>
           <Button
             variant="primary"
@@ -1390,7 +1390,7 @@ export function ReviewStocktakeModal({
             disabled={hasConflicts || Boolean(busyAction)}
             className="w-full sm:w-auto"
           >
-            Duyệt toàn bộ phiếu
+            Duyệt phiếu này
           </Button>
         </>
       }
@@ -1440,7 +1440,7 @@ export function ReviewStocktakeModal({
             </ul>
             <p className="leading-relaxed">
               Vì tồn kho đã thay đổi so với lúc đếm, hệ thống tạm chưa duyệt phiếu này để tránh lệch số. Bạn có thể{' '}
-              <strong>Từ chối toàn bộ phiếu</strong> để nhân viên đếm lại, hoặc bấm{' '}
+              <strong>Từ chối phiếu này</strong> để nhân viên đếm lại, hoặc bấm{' '}
               <strong>Cập nhật lại số hệ thống</strong> rồi kiểm tra trước khi duyệt.
             </p>
             <div className="pt-1">

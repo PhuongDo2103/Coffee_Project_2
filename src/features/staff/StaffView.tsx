@@ -885,7 +885,7 @@ export function StaffView() {
                         )}
                       </div>
                       <div className="mt-0.5 text-xs text-[#4A544E] tabular-nums">
-                        {acc.employee_code} · Tài khoản: {acc.username}
+                        {acc.employee_code}
                       </div>
                     </div>
                     <div className="shrink-0">
@@ -978,7 +978,7 @@ export function StaffView() {
               <thead className="bg-[#F6F6F2] text-xs text-[#5A645E] border-b border-[#E5E8E5]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Mã NV</th>
-                  <th className="px-4 py-3 font-medium">Họ tên & Tài khoản</th>
+                  <th className="px-4 py-3 font-medium">Họ tên</th>
                   <th className="px-4 py-3 font-medium">Số điện thoại</th>
                   <th className="px-4 py-3 font-medium">Vai trò</th>
                   <th className="px-4 py-3 font-medium">Ngày vào làm</th>
@@ -995,7 +995,6 @@ export function StaffView() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-[#1E2521]">{acc.full_name}</div>
-                      <div className="text-xs text-[#4A544E]">Tài khoản: {acc.username}</div>
                     </td>
                     <td className="px-4 py-3 tabular-nums text-[#1E2521]">
                       {acc.phone}
