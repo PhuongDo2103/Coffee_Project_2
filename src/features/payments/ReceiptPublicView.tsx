@@ -81,21 +81,142 @@ export function ReceiptPublicView({ token }: { token: string }) {
 
   const receipt = state.status === 'ready' ? state.receipt : null;
 
+  const renderFallbackReceiptPngBlob = async (): Promise<Blob | null> => {
+    if (!receipt) return null;
+    const s = receipt.snapshot;
+    const isExt = s.transaction_type === 'extension';
+    const canvas = document.createElement('canvas');
+    const W = 760;
+    const rows: Array<[string, string]> = [
+      ...(s.customer_name ? [['Khách hàng', s.customer_name] as [string, string]] : []),
+      ['Mã phiếu', s.receipt_code],
+      ['Mã thẻ', `Thẻ ${s.mica_code}`],
+      ['Gói dịch vụ', s.package_name],
+      ['Phương thức', PAYMENT_METHOD_LABELS[s.payment_method]],
+      ['Thanh toán lúc', formatDateTimeHCM(s.paid_at)],
+      [isExt ? 'Giờ bắt đầu gia hạn' : 'Giờ bắt đầu', formatDateTimeHCM(s.period_start)],
+      [isExt ? 'Giờ kết thúc mới' : 'Giờ kết thúc', formatDateTimeHCM(s.period_end)],
+    ];
+    const H = 380 + rows.length * 46 + 120;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    // Brand header
+    ctx.fillStyle = '#315C48';
+    ctx.fillRect(0, 0, W, 150);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(s.shop_name, W / 2, 62);
+    ctx.font = '18px sans-serif';
+    ctx.fillStyle = '#E6F0EA';
+    ctx.fillText(s.shop_address, W / 2, 98);
+    ctx.fillText(`SĐT: ${s.shop_hotline}`, W / 2, 126);
+
+    // Amount
+    ctx.fillStyle = '#626B66';
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Phiếu xác nhận thanh toán điện tử', W / 2, 200);
+    ctx.fillStyle = '#252B28';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText(formatVND(s.amount_vnd), W / 2, 260);
+    ctx.fillStyle = '#315C48';
+    ctx.font = '600 20px sans-serif';
+    ctx.fillText(isExt ? 'Gia hạn thêm giờ' : 'Mua gói mới', W / 2, 298);
+
+    // Divider
+    ctx.strokeStyle = '#E5E8E5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, 326);
+    ctx.lineTo(W - 48, 326);
+    ctx.stroke();
+
+    // Rows
+    let y = 374;
+    for (const [label, value] of rows) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#626B66';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(label, 52, y);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = label.includes('kết thúc') ? '#315C48' : '#252B28';
+      ctx.font = label.includes('kết thúc') || label === 'Khách hàng' ? 'bold 22px sans-serif' : '600 22px sans-serif';
+      ctx.fillText(value, W - 52, y);
+      y += 46;
+    }
+
+    // Footer thank you
+    ctx.fillStyle = '#EFF5F0';
+    ctx.fillRect(48, y + 8, W - 96, 82);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1E3B2D';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(`Cảm ơn quý khách đã ghé ${s.shop_name}!`, W / 2, y + 46);
+    ctx.fillStyle = '#3C5849';
+    ctx.font = '17px sans-serif';
+    ctx.fillText('Phiếu xác nhận thanh toán điện tử, không phải hóa đơn thuế GTGT.', W / 2, y + 74);
+
+    return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  };
+
   const handleDownloadPng = async () => {
     if (!cardRef.current || !receipt) return;
     setDownloading(true);
     try {
-      const dataUrl = await toPng(cardRef.current, {
-        cacheBust: true,
-        pixelRatio: 2,
-        backgroundColor: '#FFFFFF',
-      });
+      const fileName = `CaPheHocBai-${receipt.snapshot.receipt_code}.png`;
+      let blob: Blob | null = null;
+      try {
+        const dataUrl = await toPng(cardRef.current, {
+          cacheBust: true,
+          pixelRatio: 2,
+          backgroundColor: '#FFFFFF',
+        });
+        const res = await fetch(dataUrl);
+        blob = await res.blob();
+      } catch {
+        blob = await renderFallbackReceiptPngBlob();
+      }
+
+      if (!blob) {
+        window.print();
+        return;
+      }
+
+      const isMobile =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+        try {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: `Phiếu thanh toán ${receipt.snapshot.receipt_code}`,
+            });
+            return;
+          }
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return;
+        }
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.download = `CaPheHocBai-${receipt.snapshot.receipt_code}.png`;
-      link.href = dataUrl;
+      link.download = fileName;
+      link.href = blobUrl;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
     } catch {
-      // Fallback: prompt browser print
       window.print();
     } finally {
       setDownloading(false);

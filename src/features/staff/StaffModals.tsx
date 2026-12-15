@@ -479,16 +479,51 @@ export function ShopQrModal({
       ctx.font = '18px sans-serif';
       ctx.fillText(`Hiệu lực đến: ${formatDateTimeHCM(qr.expires_at)}`, W / 2, 845);
 
-      const link = document.createElement('a');
-      link.download = `MaQR_ChamCong_CaPheHocBai_${qr.token}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+      const fileName = `MaQR_ChamCong_CaPheHocBai_${qr.token}.png`;
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
 
-      showToast({
-        kind: 'success',
-        title: 'Đã tải ảnh mã QR để in',
-        description: 'Bạn có thể in ảnh này dán tại quầy cho nhân viên quét.',
-      });
+        // On mobile browsers supporting Web Share API with files, let user save directly to Photos
+        const isMobile =
+          typeof navigator !== 'undefined' &&
+          /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+          try {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'Mã QR chấm công Cà Phê Học Bài',
+              });
+              return;
+            }
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') return;
+          }
+        }
+
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = blobUrl;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+        const isInAppBrowser =
+          typeof navigator !== 'undefined' &&
+          /FBAN|FBAV|Messenger|Zalo|Line|Instagram/i.test(navigator.userAgent);
+
+        showToast({
+          kind: 'success',
+          title: 'Đã tải ảnh mã QR để in',
+          description: isInAppBrowser
+            ? 'Nếu không thấy ảnh trong thư viện, hãy mở link này bằng Chrome hoặc Safari rồi tải lại.'
+            : 'Bạn có thể in ảnh này dán tại quầy cho nhân viên quét.',
+        });
+      }, 'image/png');
     };
     img.src = qrDataUrl;
   };

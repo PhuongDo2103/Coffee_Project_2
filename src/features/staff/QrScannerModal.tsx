@@ -61,6 +61,13 @@ export function QrScannerModal({
     }
   }, []);
 
+  const onDetectedRef = useRef(onDetected);
+  const onCloseRef = useRef(onClose);
+  const isOpenRef = useRef(open);
+  onDetectedRef.current = onDetected;
+  onCloseRef.current = onClose;
+  isOpenRef.current = open;
+
   const handleSuccess = useCallback(
     (rawPayload: string) => {
       if (handledRef.current) return;
@@ -68,10 +75,10 @@ export function QrScannerModal({
       if (!token) return;
       handledRef.current = true;
       stopCamera();
-      onDetected(token);
-      onClose();
+      onDetectedRef.current(token);
+      onCloseRef.current();
     },
-    [onClose, onDetected, stopCamera]
+    [stopCamera]
   );
 
   const startCamera = useCallback(async () => {
@@ -109,6 +116,11 @@ export function QrScannerModal({
           video: true,
           audio: false,
         });
+      }
+
+      if (!isOpenRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
       }
 
       streamRef.current = stream;

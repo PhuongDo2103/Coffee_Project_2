@@ -932,9 +932,9 @@ export function StaffView() {
                         setEditingEmp(acc);
                         setEmpModalOpen(true);
                       }}
-                      className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE0DB] bg-white px-3 text-[13px] font-medium text-[#1E2521] active:bg-[#F3F5F3] cursor-pointer"
+                      className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE0DB] bg-white px-3 text-[13px] font-medium text-[#1E2521] whitespace-nowrap active:bg-[#F3F5F3] cursor-pointer"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5 shrink-0" />
                       Sửa thông tin
                     </button>
                     {acc.id !== user.id && (
@@ -949,18 +949,18 @@ export function StaffView() {
                         }}
                         className={
                           acc.account_status === 'active'
-                            ? 'h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#EBC7C7] bg-[#FDF5F5] px-3 text-[13px] font-medium text-[#A82A2A] active:bg-[#FCE8E8] cursor-pointer'
-                            : 'h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#C6DBC9] bg-[#EEF5F0] px-3 text-[13px] font-medium text-[#244736] active:bg-[#E1EFE5] cursor-pointer'
+                            ? 'h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#EBC7C7] bg-[#FDF5F5] px-3 text-[13px] font-medium text-[#A82A2A] whitespace-nowrap active:bg-[#FCE8E8] cursor-pointer'
+                            : 'h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#C6DBC9] bg-[#EEF5F0] px-3 text-[13px] font-medium text-[#244736] whitespace-nowrap active:bg-[#E1EFE5] cursor-pointer'
                         }
                       >
                         {acc.account_status === 'active' ? (
                           <>
-                            <Lock className="h-3.5 w-3.5" />
-                            Khóa tài khoản
+                            <Lock className="h-3.5 w-3.5 shrink-0" />
+                            Khóa
                           </>
                         ) : (
                           <>
-                            <Unlock className="h-3.5 w-3.5" />
+                            <Unlock className="h-3.5 w-3.5 shrink-0" />
                             Mở khóa
                           </>
                         )}

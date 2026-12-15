@@ -923,12 +923,55 @@ export function CreateStocktakeModal({
     );
   };
 
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    const MAX_TARGET_BYTES = 1.8 * 1024 * 1024;
+    if (file.size <= MAX_TARGET_BYTES) return file;
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) return file;
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return file;
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Không thể đọc ảnh để nén.'));
+        el.src = objectUrl;
+      });
+
+      const MAX_DIM = 1400;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (width > MAX_DIM || height > MAX_DIM) {
+        const scale = MAX_DIM / Math.max(width, height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)
+      );
+      if (!blob) return file;
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'kiem-ke';
+      return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg(null);
     try {
-      const result = await validateStocktakeImageFile(file);
+      const preparedFile = await compressImageIfNeeded(file);
+      const result = await validateStocktakeImageFile(preparedFile);
       if (!result.ok) {
         setPhotoUrl(null);
         setErrorMsg(result.error);
@@ -1151,15 +1194,14 @@ export function CreateStocktakeModal({
 
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ảnh chụp kiểm kê (không bắt buộc, tối đa 2 MB)
+            Ảnh chụp kiểm kê (không bắt buộc, ảnh lớn tự động nén gọn)
           </label>
           <label className="flex items-center justify-center gap-2 rounded-md border border-[#CFD4CE] bg-[#FAF9F6] hover:bg-[#EFEFE9] px-4 py-3 text-xs font-medium text-[#315C48] cursor-pointer transition-colors">
             <Camera className="h-4 w-4" aria-hidden="true" />
-            <span>{photoUrl ? 'Chọn ảnh khác' : 'Chọn ảnh hoặc chụp bằng máy ảnh'}</span>
+            <span>{photoUrl ? 'Chọn ảnh khác' : 'Chọn ảnh từ máy hoặc chụp mới'}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              capture="environment"
               onChange={handlePhotoChange}
               className="sr-only"
             />

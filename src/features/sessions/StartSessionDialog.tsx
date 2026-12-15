@@ -52,13 +52,17 @@ export function StartSessionDialog({
   const handleConfirm = async () => {
     setErrorMsg(null);
     const trimmedName = customerName.trim();
+    if (!trimmedName) {
+      setErrorMsg('Vui lòng nhập tên khách hàng trước khi mở thẻ.');
+      return;
+    }
     try {
       const result = await startMutation.mutateAsync({
         mica_id: activeMica.mica_id,
         package_code: packageCode,
         payment_method: paymentMethod,
         idempotency_key: idempotencyKey || generateUuid(),
-        ...(trimmedName ? { customer_name: trimmedName } : {}),
+        customer_name: trimmedName,
       });
       showToast({
         kind: 'success',
@@ -104,21 +108,24 @@ export function StartSessionDialog({
       }
     >
       <div className="space-y-5">
-        {/* Optional customer name */}
+        {/* Required customer name */}
         <div>
           <label
             htmlFor="start-session-customer-name"
             className="block text-sm font-medium text-[#252B28] mb-1.5"
           >
-            Tên khách hàng{' '}
-            <span className="font-normal text-xs text-[#626B66]">(không bắt buộc)</span>
+            Tên khách hàng <span className="text-[#B83232]">*</span>
           </label>
           <input
             id="start-session-customer-name"
             type="text"
+            required
             maxLength={100}
             value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
+            onChange={(e) => {
+              setCustomerName(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="VD: Anh Minh, Chị Lan…"
             className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] placeholder:text-[#8E9691] focus:border-[#315C48] focus:outline-none focus:ring-2 focus:ring-[#315C48]/15"
           />
