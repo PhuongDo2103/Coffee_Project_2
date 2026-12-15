@@ -791,17 +791,30 @@ export function StockOutModal({
             </label>
             <input
               type="text"
-              list="stock-out-reason-list"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Nhập hoặc chọn lý do xuất…"
+              placeholder="Nhập hoặc chọn nhanh lý do bên dưới…"
               className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
             />
-            <datalist id="stock-out-reason-list">
-              {STOCK_OUT_REASONS.map((r) => (
-                <option key={r} value={r} />
-              ))}
-            </datalist>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {STOCK_OUT_REASONS.map((r) => {
+                const active = reason.trim() === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setReason(r)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#315C48] bg-[#E9F0EA] text-[#244736]'
+                        : 'border-[#DCE0DB] bg-[#FAF9F6] text-[#4A544E] hover:bg-[#F0F2EE]'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>

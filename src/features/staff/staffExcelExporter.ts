@@ -71,6 +71,18 @@ function setupSheetPrint(
   };
 }
 
+function safeFormatDate(value: string | null | undefined): string {
+  if (!value) return '-';
+  const trimmed = value.trim();
+  if (!trimmed) return '-';
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? `${trimmed}T00:00:00+07:00`
+    : trimmed;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return trimmed;
+  return formatDateHCM(normalized);
+}
+
 export async function buildStaffWorkbook(data: StaffReportData): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Cà Phê Học Bài';
@@ -328,7 +340,7 @@ export async function buildStaffWorkbook(data: StaffReportData): Promise<ExcelJS
           idx + 1,
           a.employee_code,
           a.employee_name,
-          formatDateHCM(`${a.work_date}T00:00:00+07:00`),
+          safeFormatDate(a.work_date),
           a.check_in_at ? formatTimeHCM(a.check_in_at) : 'Thiếu',
           a.check_out_at ? formatTimeHCM(a.check_out_at) : a.status === 'working' ? 'Đang làm' : 'Thiếu',
           workHoursVal,
@@ -433,7 +445,7 @@ export async function buildStaffWorkbook(data: StaffReportData): Promise<ExcelJS
           formulaVal(`ROUND(D${r3}*E${r3},0)`, row.total_pay_vnd),
           payrollConfirmLabel(row.status),
           payrollPaymentLabel(row.status),
-          row.paid_at ? formatDateHCM(`${row.paid_at}T00:00:00+07:00`) : '-',
+          safeFormatDate(row.paid_at),
         ],
         {
           alignments: ['left', 'left', 'center', 'right', 'right', 'left', 'right', 'center', 'center', 'center'],
