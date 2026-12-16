@@ -148,7 +148,7 @@ export function DashboardGrid() {
           </h1>
           <p className="mt-1 text-sm text-[#5A645E]">
             {viewMode === 'cards'
-              ? 'Theo dõi trạng thái, thời gian sử dụng và thao tác cho 20 thẻ.'
+              ? `Theo dõi trạng thái, thời gian sử dụng và thao tác cho ${micas.length || 20} thẻ.`
               : 'Tra cứu lượt sử dụng, giao dịch thanh toán, hoàn tiền và mở lại phiếu QR.'}
           </p>
         </div>
@@ -159,7 +159,7 @@ export function DashboardGrid() {
           value={viewMode}
           onChange={setViewMode}
           options={[
-            { id: 'cards', label: '20 thẻ hiện tại' },
+            { id: 'cards', label: `${micas.length || 20} thẻ hiện tại` },
             { id: 'history', label: 'Lịch sử thẻ' },
           ]}
         />
@@ -257,7 +257,7 @@ export function DashboardGrid() {
                 }}
                 className="mt-2.5 inline-flex items-center rounded-lg bg-[#E9F0EA] hover:bg-[#DCE8DE] px-3 py-1.5 text-xs font-semibold text-[#274A39] transition-colors cursor-pointer"
               >
-                Hiển thị tất cả 20 thẻ
+                Hiển thị tất cả {micas.length} thẻ
               </button>
             </div>
           ) : (

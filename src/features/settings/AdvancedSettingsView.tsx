@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,6 +8,7 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
+  Save,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/StaffAuthGate';
@@ -15,9 +16,11 @@ import {
   resetRepository,
   SystemResetAuditLog,
 } from '@/lib/data/resetRepository';
+import { normalizeClientError } from '@/lib/net/fetchClient';
 import { formatDateTimeHCM } from '@/lib/time';
 import { Button } from '@/components/ui/Button';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { useToast } from '@/components/ui/ToastProvider';
 import { ResetKeySetupModal, SystemResetModal } from './ResetModals';
 
 const AUDIT_ACTION_LABELS: Record<SystemResetAuditLog['action'], string> = {
@@ -44,10 +47,53 @@ function formatByteSize(bytes: number): string {
 export function AdvancedSettingsView() {
   const { isOwner } = useAuth();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const [keyModalOpen, setKeyModalOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [historyTab, setHistoryTab] = useState<HistoryTab>('backups');
+  const [micaCountInput, setMicaCountInput] = useState('20');
+  const [savingMicas, setSavingMicas] = useState(false);
+  const [micaError, setMicaError] = useState<string | null>(null);
+
+  const micaConfigQuery = useQuery({
+    queryKey: ['settings', 'micas'],
+    enabled: isOwner,
+    queryFn: () => resetRepository.getMicaCount(),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (micaConfigQuery.data?.active_count) {
+      setMicaCountInput(String(micaConfigQuery.data.active_count));
+    }
+  }, [micaConfigQuery.data?.active_count]);
+
+  const handleSaveMicaCount = async () => {
+    const parsed = Number(micaCountInput);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+      setMicaError('Vui lòng nhập số nguyên từ 1 đến 100.');
+      return;
+    }
+    setMicaError(null);
+    setSavingMicas(true);
+    try {
+      const res = await resetRepository.updateMicaCount(parsed);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['settings', 'micas'] }),
+        queryClient.invalidateQueries({ queryKey: ['micas'] }),
+      ]);
+      showToast({
+        kind: 'success',
+        title: `Đã cập nhật thành ${res.active_count} thẻ`,
+        description: `Hệ thống hiện hiển thị từ Thẻ 01 đến Thẻ ${String(res.active_count).padStart(2, '0')}.`,
+      });
+    } catch (err) {
+      setMicaError(normalizeClientError(err, 'Không thể cập nhật số lượng thẻ.'));
+    } finally {
+      setSavingMicas(false);
+    }
+  };
 
   const statusQuery = useQuery({
     queryKey: ['settings', 'reset', 'status'],
@@ -127,8 +173,60 @@ export function AdvancedSettingsView() {
         </div>
       ) : (
         <>
-          {/* 1. UNIFIED SETTINGS CARD: RESET KEY + RESET DATA (clean 2-row layout, zero nested boxes) */}
+          {/* 1. UNIFIED SETTINGS CARD: MICA COUNT + RESET KEY + RESET DATA */}
           <section className="rounded-xl border border-[#DCDCD3] bg-white divide-y divide-[#ECEEE9]">
+            {/* Row 0: Active Mica Card Count */}
+            <div className="p-5 sm:p-6 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2 className="text-base font-semibold text-[#1E2521]">
+                      Số lượng thẻ hoạt động
+                    </h2>
+                    {micaConfigQuery.data && (
+                      <span className="inline-flex items-center rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37] tabular-nums">
+                        Đang dùng {micaConfigQuery.data.active_count} thẻ
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[#4A544E] leading-relaxed">
+                    Tăng hoặc giảm số thẻ của quán (từ 1 đến 100 thẻ). Giảm thẻ sẽ ẩn thẻ thừa nhưng vẫn giữ nguyên toàn bộ lịch sử cũ.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    aria-label="Số lượng thẻ hoạt động"
+                    value={micaCountInput}
+                    onChange={(e) => {
+                      setMicaCountInput(e.target.value);
+                      if (micaError) setMicaError(null);
+                    }}
+                    className="w-24 h-9 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm font-semibold tabular-nums text-[#1E2521] focus:border-[#315C48] focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    loading={savingMicas}
+                    leftIcon={<Save className="h-3.5 w-3.5" aria-hidden="true" />}
+                    onClick={() => void handleSaveMicaCount()}
+                  >
+                    Lưu
+                  </Button>
+                </div>
+              </div>
+              {micaError && (
+                <p role="alert" className="text-sm font-medium text-[#B02A2A]">
+                  {micaError}
+                </p>
+              )}
+            </div>
+
             {/* Row 1: Secret Reset Key */}
             <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5 min-w-0">

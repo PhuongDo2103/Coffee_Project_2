@@ -15,7 +15,7 @@ export function MicaStats({ total, active, available, warningCount }: MicaStatsP
 
   return (
     <section
-      aria-label="Thống kê nhanh 20 thẻ"
+      aria-label={`Thống kê nhanh ${total} thẻ`}
       className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
     >
       {/* Card 1: Total Micas */}
@@ -25,7 +25,7 @@ export function MicaStats({ total, active, available, warningCount }: MicaStatsP
             Tổng số thẻ
           </span>
           <span className="hidden sm:inline text-xs font-medium text-[#7A837E] tabular-nums">
-            Thẻ 01 – 20
+            Thẻ 01 – {String(total).padStart(2, '0')}
           </span>
         </div>
         <div className="mt-2.5 sm:mt-3 flex items-baseline justify-between gap-2">
@@ -34,7 +34,7 @@ export function MicaStats({ total, active, available, warningCount }: MicaStatsP
             className="text-[26px] sm:text-[30px] font-bold tracking-[-0.03em] text-[#1E2521] leading-none"
           />
           <span className="sm:hidden text-[11px] font-medium text-[#7A837E] tabular-nums">
-            01 – 20
+            01 – {String(total).padStart(2, '0')}
           </span>
         </div>
       </div>

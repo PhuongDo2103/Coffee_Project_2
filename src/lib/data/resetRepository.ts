@@ -154,4 +154,24 @@ export const resetRepository = {
   getBackupDownloadUrl(backupId: string): string {
     return `/api/settings/reset/backups/${encodeURIComponent(backupId)}`;
   },
+
+  async getMicaCount(): Promise<{
+    active_count: number;
+    min_count: number;
+    max_count: number;
+    in_use_max_id: number;
+  }> {
+    return resetFetch('/api/settings/micas');
+  },
+
+  async updateMicaCount(count: number): Promise<{
+    active_count: number;
+    min_count: number;
+    max_count: number;
+  }> {
+    return resetFetch('/api/settings/micas', {
+      method: 'POST',
+      body: JSON.stringify({ count }),
+    });
+  },
 };
