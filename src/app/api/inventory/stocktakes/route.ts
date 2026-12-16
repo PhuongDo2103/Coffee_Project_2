@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth, requireOwner } from '@/lib/auth/serverAuth';
+import {
+  requireAuth,
+  requireOwner,
+  requireWarehouseStocktakeError,
+} from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { validateStocktakePhotoDataUrl } from '@/lib/validation/imageUpload';
@@ -16,7 +20,9 @@ const createStocktakeSchema = z.object({
       })
     )
     .min(1, 'Phiếu kiểm kê phải có ít nhất 1 nguyên liệu.'),
-  note: z.string().max(500).optional(),
+  staff_name: z.string().trim().min(2, 'Vui lòng nhập tên nhân viên kiểm kê.').max(120),
+  shift_label: z.string().trim().min(2, 'Vui lòng nhập ca làm kiểm kê.').max(80),
+  note: z.string().trim().min(2, 'Vui lòng nhập ghi chú phiếu kiểm kê.').max(500),
   evidence_photo_url: z.string().nullable().optional(),
   submit_immediately: z.boolean().default(true),
   idempotency_key: z.string().uuid().optional(),
@@ -55,6 +61,8 @@ const patchStocktakeSchema = z.discriminatedUnion('action', [
 export async function GET() {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const roleErr = requireWarehouseStocktakeError(auth.user);
+  if (roleErr) return roleErr;
 
   try {
     const supabase = getSupabaseAdmin();
@@ -108,6 +116,8 @@ export async function GET() {
       evidence_photo_url: v.evidence_photo_url ?? null,
       created_by_id: v.created_by_id,
       created_by_name: v.created_by_name,
+      staff_name: v.staff_name || v.created_by_name,
+      shift_label: v.shift_label || '',
       submitted_at: v.submitted_at ?? null,
       reviewed_by_id: v.reviewed_by_id ?? null,
       reviewed_by_name: v.reviewed_by_name ?? null,
@@ -128,6 +138,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const roleErr = requireWarehouseStocktakeError(auth.user);
+  if (roleErr) return roleErr;
 
   try {
     const body = createStocktakeSchema.parse(await request.json());
@@ -163,7 +175,21 @@ export async function POST(request: Request) {
     });
 
     if (error) return jsonError(error, 'Không thể tạo phiếu kiểm kê.', 400);
-    return NextResponse.json({ voucher: data });
+    const created = data as Record<string, unknown> | null;
+    if (created?.id) {
+      await supabase
+        .from('stocktake_vouchers')
+        .update({
+          staff_name: body.staff_name,
+          shift_label: body.shift_label,
+        })
+        .eq('id', String(created.id));
+    }
+    return NextResponse.json({
+      voucher: created
+        ? { ...created, staff_name: body.staff_name, shift_label: body.shift_label }
+        : data,
+    });
   } catch (err) {
     return jsonError(err, 'Không thể tạo phiếu kiểm kê.', 400);
   }
@@ -177,6 +203,8 @@ export async function PATCH(request: Request) {
     if (body.action === 'submit') {
       const auth = await requireAuth();
       if (auth.error) return auth.error;
+      const roleErr = requireWarehouseStocktakeError(auth.user);
+      if (roleErr) return roleErr;
 
       const { data, error } = await supabase
         .from('stocktake_vouchers')

@@ -49,6 +49,7 @@ export function mapPublicUserRow(r: Record<string, unknown>): PublicUser {
     full_name: String(r.full_name),
     phone: String(r.phone ?? ''),
     role: r.role === 'owner' ? 'owner' : 'staff',
+    warehouse_role: r.warehouse_role === 'stocktake' ? 'stocktake' : 'in_out',
     start_date: String(r.start_date).slice(0, 10),
     hourly_rate_vnd: Number(r.hourly_rate_vnd ?? 0),
     employment_status: r.employment_status === 'inactive' ? 'inactive' : 'active',

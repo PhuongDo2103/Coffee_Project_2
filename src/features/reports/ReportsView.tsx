@@ -20,6 +20,7 @@ import {
 } from './reportCalculations';
 import { fetchReportDataset } from './reportDataService';
 import { ExportExcelModal } from './ExportExcelModal';
+import { ExpensesProfitView } from './ExpensesProfitView';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
@@ -36,6 +37,7 @@ const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function ReportsView() {
   const { isOwner } = useAuth();
+  const [sectionTab, setSectionTab] = useState<'revenue' | 'profit'>('revenue');
   const todayKey = useMemo(() => getHCMDateKey(serverClock.nowDate()), []);
   const defaultYear = Number(todayKey.slice(0, 4)) || 2026;
   const defaultMonth = Number(todayKey.slice(5, 7)) || 12;
@@ -192,23 +194,44 @@ export function ReportsView() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#1E2521] leading-tight">
-            Doanh thu
+            Doanh thu & Lợi nhuận
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#5A645E]">
-            Theo dõi doanh thu, giao dịch, hoàn tiền và xuất báo cáo Excel.
+            {sectionTab === 'revenue'
+              ? 'Theo dõi doanh thu, giao dịch, hoàn tiền và xuất báo cáo Excel.'
+              : 'Quản lý chi phí vận hành và ước tính lợi nhuận theo khoảng thời gian.'}
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          leftIcon={<FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => setExportModalOpen(true)}
-          className="shrink-0 sm:h-10 sm:px-4 sm:text-sm"
-        >
-          Xuất Excel
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <SegmentedTabs
+            layoutId="reports-section-tab"
+            ariaLabel="Chọn mục báo cáo"
+            value={sectionTab}
+            onChange={setSectionTab}
+            options={[
+              { id: 'revenue', label: 'Doanh thu' },
+              { id: 'profit', label: 'Chi phí & Lợi nhuận' },
+            ]}
+          />
+          {sectionTab === 'revenue' && (
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setExportModalOpen(true)}
+              className="shrink-0 sm:h-10 sm:px-4 sm:text-sm"
+            >
+              Xuất Excel
+            </Button>
+          )}
+        </div>
       </div>
+
+      {sectionTab === 'profit' ? (
+        <ExpensesProfitView />
+      ) : (
+        <>
 
       {/* Clean Filter & Period Toolbar — structured mobile controls, zero messy wraps */}
       <form
@@ -984,6 +1007,8 @@ export function ReportsView() {
         isJustPaid={false}
         onClose={() => setSelectedReceipt(null)}
       />
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 export type UserRole = 'owner' | 'staff';
+export type WarehouseRole = 'in_out' | 'stocktake';
 export type EmploymentStatus = 'active' | 'inactive';
 export type AccountStatus = 'active' | 'locked';
 
@@ -10,6 +11,7 @@ export interface EmployeeAccount {
   full_name: string;
   phone: string;
   role: UserRole;
+  warehouse_role?: WarehouseRole; // 'in_out' (default) | 'stocktake' (owner always has full access)
   start_date: string; // YYYY-MM-DD
   hourly_rate_vnd: number; // integer VND >= 0
   employment_status: EmploymentStatus;
@@ -116,6 +118,8 @@ export interface StockInVoucher {
   total_cost_vnd: number;
   created_by_id: string;
   created_by_name: string;
+  staff_name?: string;
+  shift_label?: string;
   note: string | null;
   status: 'confirmed';
 }
@@ -137,6 +141,8 @@ export interface StockOutVoucher {
   reason: string;
   created_by_id: string;
   created_by_name: string;
+  staff_name?: string;
+  shift_label?: string;
   note: string | null;
   status: 'confirmed';
 }

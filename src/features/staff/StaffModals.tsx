@@ -73,6 +73,7 @@ export function EmployeeFormModal({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<UserRole>('staff');
+  const [warehouseRole, setWarehouseRole] = useState<'in_out' | 'stocktake'>('in_out');
   const [startDate, setStartDate] = useState(todayKey);
   const [hourlyRate, setHourlyRate] = useState('25000');
   const [employmentStatus, setEmploymentStatus] =
@@ -92,6 +93,7 @@ export function EmployeeFormModal({
       setFullName(editing.full_name);
       setPhone(editing.phone);
       setRole(editing.role);
+      setWarehouseRole(editing.warehouse_role === 'stocktake' ? 'stocktake' : 'in_out');
       setStartDate(editing.start_date);
       setHourlyRate(String(editing.hourly_rate_vnd));
       setEmploymentStatus(editing.employment_status);
@@ -100,6 +102,7 @@ export function EmployeeFormModal({
       setFullName('');
       setPhone('');
       setRole('staff');
+      setWarehouseRole('in_out');
       setStartDate(todayKey);
       setHourlyRate('25000');
       setEmploymentStatus('active');
@@ -122,6 +125,7 @@ export function EmployeeFormModal({
           start_date: startDate,
           hourly_rate_vnd: rateNum,
           employment_status: employmentStatus,
+          warehouse_role: role === 'staff' ? warehouseRole : undefined,
           new_password: password.trim() ? password : '',
         });
         showToast({
@@ -136,6 +140,7 @@ export function EmployeeFormModal({
           full_name: fullName,
           phone,
           role,
+          warehouse_role: role === 'staff' ? warehouseRole : 'in_out',
           start_date: startDate,
           hourly_rate_vnd: rateNum,
         });
@@ -257,6 +262,24 @@ export function EmployeeFormModal({
           </div>
         </div>
 
+        {role === 'staff' && (
+          <div>
+            <label className="block text-xs font-medium text-[#4A534E] mb-1">
+              Phân quyền thao tác kho
+            </label>
+            <select
+              value={warehouseRole}
+              onChange={(e) =>
+                setWarehouseRole(e.target.value === 'stocktake' ? 'stocktake' : 'in_out')
+              }
+              className={INPUT_CLASS}
+            >
+              <option value="in_out">Nhân viên nhập/xuất (chỉ tạo phiếu nhập & xuất kho)</option>
+              <option value="stocktake">Nhân viên kiểm kê (chỉ tạo phiếu kiểm kê)</option>
+            </select>
+          </div>
+        )}
+
         {editing && (
           <div className="rounded-xl bg-[#F6F6F2] px-3.5 py-2.5 text-xs text-[#5A645E]">
             Khi thay đổi mức lương theo giờ, các kỳ lương cũ và bảng lương đã chốt vẫn giữ nguyên mức lương lịch sử.
@@ -291,13 +314,49 @@ export function EmployeeFormModal({
                 )}
               </button>
             </div>
-            {editing && (
+            {role === 'staff' && (
+          <div>
+            <label className="block text-xs font-medium text-[#4A534E] mb-1">
+              Phân quyền thao tác kho
+            </label>
+            <select
+              value={warehouseRole}
+              onChange={(e) =>
+                setWarehouseRole(e.target.value === 'stocktake' ? 'stocktake' : 'in_out')
+              }
+              className={INPUT_CLASS}
+            >
+              <option value="in_out">Nhân viên nhập/xuất (chỉ tạo phiếu nhập & xuất kho)</option>
+              <option value="stocktake">Nhân viên kiểm kê (chỉ tạo phiếu kiểm kê)</option>
+            </select>
+          </div>
+        )}
+
+        {editing && (
               <p className="mt-1 text-[11px] text-[#5A645E]">
                 Bỏ trống nếu không muốn đổi mật khẩu.
               </p>
             )}
           </div>
-          {editing && (
+          {role === 'staff' && (
+          <div>
+            <label className="block text-xs font-medium text-[#4A534E] mb-1">
+              Phân quyền thao tác kho
+            </label>
+            <select
+              value={warehouseRole}
+              onChange={(e) =>
+                setWarehouseRole(e.target.value === 'stocktake' ? 'stocktake' : 'in_out')
+              }
+              className={INPUT_CLASS}
+            >
+              <option value="in_out">Nhân viên nhập/xuất (chỉ tạo phiếu nhập & xuất kho)</option>
+              <option value="stocktake">Nhân viên kiểm kê (chỉ tạo phiếu kiểm kê)</option>
+            </select>
+          </div>
+        )}
+
+        {editing && (
             <div>
               <label className="block text-xs font-medium text-[#4A534E] mb-1">
                 Trạng thái làm việc

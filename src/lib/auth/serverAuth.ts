@@ -123,9 +123,7 @@ export async function fetchVerifiedSessionUser(
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('employee_accounts')
-      .select(
-        'id, employee_code, username, full_name, phone, role, start_date, hourly_rate_vnd, employment_status, account_status, session_version, created_at, updated_at'
-      )
+      .select('*')
       .eq('id', parsed.uid)
       .maybeSingle();
 
@@ -140,6 +138,7 @@ export async function fetchVerifiedSessionUser(
       full_name: data.full_name,
       phone: data.phone ?? '',
       role: data.role as UserRole,
+      warehouse_role: data.warehouse_role === 'stocktake' ? 'stocktake' : 'in_out',
       start_date: String(data.start_date).slice(0, 10),
       hourly_rate_vnd: Number(data.hourly_rate_vnd) || 0,
       employment_status: data.employment_status,
@@ -186,6 +185,28 @@ export async function requireOwner(): Promise<
     };
   }
   return { user: auth.user };
+}
+
+export function requireWarehouseInOutError(user: PublicUser): NextResponse | null {
+  if (user.role === 'owner') return null;
+  if (user.warehouse_role === 'stocktake') {
+    return NextResponse.json(
+      { error: 'Tài khoản nhân viên kiểm kê không có quyền thao tác phiếu nhập hoặc xuất kho.' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
+export function requireWarehouseStocktakeError(user: PublicUser): NextResponse | null {
+  if (user.role === 'owner') return null;
+  if (user.warehouse_role !== 'stocktake') {
+    return NextResponse.json(
+      { error: 'Tài khoản nhân viên nhập/xuất không có quyền thao tác phiếu kiểm kê.' },
+      { status: 403 }
+    );
+  }
+  return null;
 }
 
 /**

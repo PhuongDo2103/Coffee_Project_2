@@ -311,6 +311,8 @@ export function StockInModal({
   );
 
   const [lines, setLines] = useState<DraftInLine[]>([]);
+  const [staffName, setStaffName] = useState('');
+  const [shiftLabel, setShiftLabel] = useState('Ca sáng');
   const [note, setNote] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -324,6 +326,8 @@ export function StockInModal({
     setIsSubmitting(false);
     idempotencyKeyRef.current = createVoucherIdempotencyKey('pn');
     setErrorMsg(null);
+    setStaffName(actor.full_name || '');
+    setShiftLabel('Ca sáng');
     setNote('');
     const first = activeIngredients[0];
     setLines([
@@ -604,6 +608,8 @@ export function StockOutModal({
 
   const [lines, setLines] = useState<DraftOutLine[]>([]);
   const [reason, setReason] = useState(STOCK_OUT_REASONS[0]);
+  const [staffName, setStaffName] = useState('');
+  const [shiftLabel, setShiftLabel] = useState('Ca sáng');
   const [note, setNote] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -873,6 +879,8 @@ export function CreateStocktakeModal({
   );
 
   const [lines, setLines] = useState<DraftStocktakeLine[]>([]);
+  const [staffName, setStaffName] = useState('');
+  const [shiftLabel, setShiftLabel] = useState('Ca sáng');
   const [note, setNote] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -887,6 +895,8 @@ export function CreateStocktakeModal({
     setIsSubmitting(false);
     idempotencyKeyRef.current = createVoucherIdempotencyKey('kk');
     setErrorMsg(null);
+    setStaffName(actor.full_name || '');
+    setShiftLabel('Ca sáng');
     setNote('');
     setPhotoUrl(null);
     const first = activeIngredients[0];
@@ -1000,8 +1010,22 @@ export function CreateStocktakeModal({
   };
 
   const handleSave = async (submitImmediately: boolean) => {
-    void actor;
     if (submittingRef.current) return;
+    const trimmedStaff = staffName.trim();
+    const trimmedShift = shiftLabel.trim();
+    const trimmedNote = note.trim();
+    if (!trimmedStaff) {
+      setErrorMsg('Vui lòng nhập tên nhân viên kiểm kê.');
+      return;
+    }
+    if (!trimmedShift) {
+      setErrorMsg('Vui lòng nhập ca làm kiểm kê.');
+      return;
+    }
+    if (!trimmedNote) {
+      setErrorMsg('Vui lòng nhập ghi chú phiếu kiểm kê.');
+      return;
+    }
     submittingRef.current = true;
     setIsSubmitting(true);
     setErrorMsg(null);
@@ -1013,7 +1037,9 @@ export function CreateStocktakeModal({
           actual_stock: Number(l.actual_stock),
           reason: l.reason,
         })),
-        note,
+        staff_name: trimmedStaff,
+        shift_label: trimmedShift,
+        note: trimmedNote,
         evidence_photo_url: photoUrl,
         submit_immediately: submitImmediately,
       });
@@ -1192,15 +1218,70 @@ export function CreateStocktakeModal({
           )}
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
+              Tên nhân viên kiểm kê <span className="text-[#B83232]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={staffName}
+              onChange={(e) => {
+                setStaffName(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder="VD: Nguyễn Thu Hà"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
+              Ca làm <span className="text-[#B83232]">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={shiftLabel}
+              onChange={(e) => {
+                setShiftLabel(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder="VD: Ca sáng, Ca chiều, Ca tối"
+              className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
+            />
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {['Ca sáng', 'Ca chiều', 'Ca tối'].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setShiftLabel(s)}
+                  className={`rounded-md border px-2 py-0.5 text-xs font-medium cursor-pointer ${
+                    shiftLabel.trim() === s
+                      ? 'border-[#315C48] bg-[#E9F0EA] text-[#244736]'
+                      : 'border-[#DCE0DB] bg-[#FAF9F6] text-[#4A544E] hover:bg-[#F0F2EE]'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-semibold text-[#1E2521] mb-1.5">
-            Ghi chú phiếu kiểm kê (không bắt buộc)
+            Ghi chú phiếu kiểm kê <span className="text-[#B83232]">*</span>
           </label>
           <input
             type="text"
+            required
             value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="VD: Kiểm kê định kỳ cuối ca tối…"
+            onChange={(e) => {
+              setNote(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
+            placeholder="VD: Kiểm kê cuối ca tối, đã cân lại toàn bộ cà phê & sữa…"
             className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>

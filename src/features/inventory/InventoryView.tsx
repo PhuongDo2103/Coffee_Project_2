@@ -99,6 +99,8 @@ function StocktakeStatusPill({ status }: { status: StocktakeStatus }) {
 
 export function InventoryView() {
   const { user, isOwner } = useAuth();
+  const canInOut = isOwner || user.warehouse_role !== 'stocktake';
+  const canStocktake = isOwner || user.warehouse_role === 'stocktake';
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const bump = () => {
@@ -130,14 +132,17 @@ export function InventoryView() {
   });
   const stockInQuery = useQuery({
     queryKey: ['inventory', 'stock-in'],
+    enabled: canInOut,
     queryFn: () => operationsRepository.listStockIn(),
   });
   const stockOutQuery = useQuery({
     queryKey: ['inventory', 'stock-out'],
+    enabled: canInOut,
     queryFn: () => operationsRepository.listStockOut(),
   });
   const stocktakesQuery = useQuery({
     queryKey: ['inventory', 'stocktakes'],
+    enabled: canStocktake,
     queryFn: () => operationsRepository.listStocktakes(),
   });
   const accountsQuery = useQuery({
@@ -240,15 +245,21 @@ export function InventoryView() {
   const tabOptions = useMemo(() => {
     const base: Array<{ id: InventoryTab; label: string }> = [
       { id: 'stock', label: `Tồn kho hiện tại (${kpis.activeCount})` },
-      { id: 'stock_in', label: `Lịch sử nhập (${stockInList.length})` },
-      { id: 'stock_out', label: `Lịch sử xuất (${stockOutList.length})` },
-      { id: 'stocktake', label: `Phiếu kiểm kê (${stocktakes.length})` },
     ];
+    if (canInOut) {
+      base.push(
+        { id: 'stock_in', label: `Lịch sử nhập (${stockInList.length})` },
+        { id: 'stock_out', label: `Lịch sử xuất (${stockOutList.length})` }
+      );
+    }
+    if (canStocktake) {
+      base.push({ id: 'stocktake', label: `Phiếu kiểm kê (${stocktakes.length})` });
+    }
     if (isOwner) {
       base.push({ id: 'summary', label: 'Sổ Nhập - Xuất - Tồn' });
     }
     return base;
-  }, [kpis.activeCount, stockInList.length, stockOutList.length, stocktakes.length, isOwner]);
+  }, [kpis.activeCount, stockInList.length, stockOutList.length, stocktakes.length, isOwner, canInOut, canStocktake]);
 
   const handleToggleIngredient = async (ing: Ingredient) => {
     try {
@@ -299,35 +310,43 @@ export function InventoryView() {
           <p className="mt-1 text-sm text-[#4A544E]">
             {isOwner
               ? 'Theo dõi tồn kho theo đơn vị tính, nhập xuất nguyên liệu và duyệt kiểm kê.'
-              : 'Theo dõi tồn kho, tạo phiếu nhập/xuất và gửi phiếu kiểm kê cho Chủ quán duyệt.'}
+              : canStocktake
+                ? 'Theo dõi tồn kho và tạo phiếu kiểm kê gửi Chủ quán duyệt.'
+                : 'Theo dõi tồn kho và tạo phiếu nhập kho, xuất kho nguyên liệu.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<ArrowDownToLine className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setStockInOpen(true)}
-          >
-            Tạo phiếu nhập
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<ArrowUpFromLine className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setStockOutOpen(true)}
-          >
-            Tạo phiếu xuất
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<ClipboardCheck className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setStocktakeOpen(true)}
-          >
-            Tạo kiểm kê
-          </Button>
+          {canInOut && (
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<ArrowDownToLine className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setStockInOpen(true)}
+              >
+                Tạo phiếu nhập
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<ArrowUpFromLine className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setStockOutOpen(true)}
+              >
+                Tạo phiếu xuất
+              </Button>
+            </>
+          )}
+          {canStocktake && (
+            <Button
+              variant={canInOut ? 'secondary' : 'primary'}
+              size="sm"
+              leftIcon={<ClipboardCheck className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setStocktakeOpen(true)}
+            >
+              Tạo kiểm kê
+            </Button>
+          )}
           {isOwner && (
             <Button
               variant="subtle"

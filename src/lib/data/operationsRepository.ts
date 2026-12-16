@@ -160,7 +160,9 @@ export const operationsRepository = {
 
   async createStocktake(input: {
     items: Array<{ ingredient_id: string; actual_stock: number; reason?: string }>;
-    note?: string;
+    staff_name: string;
+    shift_label: string;
+    note: string;
     evidence_photo_url?: string | null;
     submit_immediately?: boolean;
     idempotency_key?: string;
@@ -261,6 +263,7 @@ export const operationsRepository = {
     full_name: string;
     phone: string;
     role: UserRole;
+    warehouse_role?: 'in_out' | 'stocktake';
     start_date: string;
     hourly_rate_vnd: number;
   }): Promise<PublicUser> {
@@ -278,6 +281,7 @@ export const operationsRepository = {
     start_date?: string;
     hourly_rate_vnd?: number;
     employment_status?: EmploymentStatus;
+    warehouse_role?: 'in_out' | 'stocktake';
     new_password?: string;
   }): Promise<PublicUser> {
     const res = await opsFetch<{ account: PublicUser }>('/api/staff/accounts', {

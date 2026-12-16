@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth } from '@/lib/auth/serverAuth';
+import { requireAuth, requireWarehouseInOutError } from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { StockInItem, StockInVoucher } from '@/types/operations';
@@ -22,6 +22,8 @@ const createStockInSchema = z.object({
 export async function GET() {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const roleErr = requireWarehouseInOutError(auth.user);
+  if (roleErr) return roleErr;
 
   try {
     const supabase = getSupabaseAdmin();
@@ -85,6 +87,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const roleErr = requireWarehouseInOutError(auth.user);
+  if (roleErr) return roleErr;
 
   try {
     const body = createStockInSchema.parse(await request.json());

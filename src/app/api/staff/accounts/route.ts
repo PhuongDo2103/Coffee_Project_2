@@ -16,6 +16,7 @@ const createAccountSchema = z.object({
   full_name: z.string().trim().min(2, 'Vui lòng nhập họ tên nhân viên.'),
   phone: z.string().trim().max(30).default(''),
   role: z.enum(['owner', 'staff']).default('staff'),
+  warehouse_role: z.enum(['in_out', 'stocktake']).default('in_out'),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày bắt đầu không hợp lệ.'),
   hourly_rate_vnd: z.number().int().min(0, 'Mức lương theo giờ không hợp lệ.'),
 });
@@ -29,6 +30,7 @@ const patchAccountSchema = z.discriminatedUnion('action', [
     start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     hourly_rate_vnd: z.number().int().min(0).optional(),
     employment_status: z.enum(['active', 'inactive']).optional(),
+    warehouse_role: z.enum(['in_out', 'stocktake']).optional(),
     new_password: z.string().optional(),
   }),
   z.object({
@@ -57,9 +59,7 @@ export async function GET() {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('employee_accounts')
-      .select(
-        'id, employee_code, username, full_name, phone, role, start_date, hourly_rate_vnd, employment_status, account_status, session_version, created_at, updated_at'
-      )
+      .select('*')
       .order('employee_code', { ascending: true });
 
     if (error) return jsonError(error, 'Không thể tải danh sách nhân viên.', 500);
@@ -110,7 +110,16 @@ export async function POST(request: Request) {
     });
 
     if (error) return jsonError(error, 'Không thể tạo tài khoản nhân viên.', 400);
-    return NextResponse.json({ account: data });
+    const created = data as Record<string, unknown> | null;
+    if (created?.id && body.role === 'staff') {
+      await supabase
+        .from('employee_accounts')
+        .update({ warehouse_role: body.warehouse_role })
+        .eq('id', String(created.id));
+    }
+    return NextResponse.json({
+      account: created ? { ...created, warehouse_role: body.warehouse_role } : data,
+    });
   } catch (err) {
     return jsonError(err, 'Không thể tạo tài khoản nhân viên.', 400);
   }
@@ -146,7 +155,19 @@ export async function PATCH(request: Request) {
     });
 
     if (error) return jsonError(error, 'Không thể cập nhật hồ sơ nhân viên.', 400);
-    return NextResponse.json({ account: data });
+    if (body.warehouse_role) {
+      await supabase
+        .from('employee_accounts')
+        .update({ warehouse_role: body.warehouse_role })
+        .eq('id', body.id);
+    }
+    const updated = data as Record<string, unknown> | null;
+    return NextResponse.json({
+      account:
+        updated && body.warehouse_role
+          ? { ...updated, warehouse_role: body.warehouse_role }
+          : data,
+    });
   } catch (err) {
     return jsonError(err, 'Không thể cập nhật hồ sơ nhân viên.', 400);
   }
