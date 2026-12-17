@@ -314,49 +314,13 @@ export function EmployeeFormModal({
                 )}
               </button>
             </div>
-            {role === 'staff' && (
-          <div>
-            <label className="block text-xs font-medium text-[#4A534E] mb-1">
-              Phân quyền thao tác kho
-            </label>
-            <select
-              value={warehouseRole}
-              onChange={(e) =>
-                setWarehouseRole(e.target.value === 'stocktake' ? 'stocktake' : 'in_out')
-              }
-              className={INPUT_CLASS}
-            >
-              <option value="in_out">Nhân viên nhập/xuất (chỉ tạo phiếu nhập & xuất kho)</option>
-              <option value="stocktake">Nhân viên kiểm kê (chỉ tạo phiếu kiểm kê)</option>
-            </select>
-          </div>
-        )}
-
-        {editing && (
+            {editing && (
               <p className="mt-1 text-[11px] text-[#5A645E]">
                 Bỏ trống nếu không muốn đổi mật khẩu.
               </p>
             )}
           </div>
-          {role === 'staff' && (
-          <div>
-            <label className="block text-xs font-medium text-[#4A534E] mb-1">
-              Phân quyền thao tác kho
-            </label>
-            <select
-              value={warehouseRole}
-              onChange={(e) =>
-                setWarehouseRole(e.target.value === 'stocktake' ? 'stocktake' : 'in_out')
-              }
-              className={INPUT_CLASS}
-            >
-              <option value="in_out">Nhân viên nhập/xuất (chỉ tạo phiếu nhập & xuất kho)</option>
-              <option value="stocktake">Nhân viên kiểm kê (chỉ tạo phiếu kiểm kê)</option>
-            </select>
-          </div>
-        )}
-
-        {editing && (
+          {editing && (
             <div>
               <label className="block text-xs font-medium text-[#4A534E] mb-1">
                 Trạng thái làm việc
