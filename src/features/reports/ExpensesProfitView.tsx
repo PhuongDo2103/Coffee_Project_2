@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { formatDateHCM, getHCMDateKey, serverClock } from '@/lib/time';
 import { formatVND } from '@/lib/money';
 import { fetchWithTimeout, normalizeClientError } from '@/lib/net/fetchClient';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
+import { exportProfitExcel } from './profitExcelExporter';
 
 interface ExpenseCategory {
   id: string;
@@ -82,6 +83,7 @@ export function ExpensesProfitView() {
   const [editingCatName, setEditingCatName] = useState('');
   const [catBusy, setCatBusy] = useState(false);
   const [catError, setCatError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const validRange = Boolean(fromDate && toDate && fromDate <= toDate);
 
@@ -272,6 +274,29 @@ export function ExpensesProfitView() {
     }
   };
 
+  const handleExportExcel = async () => {
+    if (!profit || exporting) return;
+    setExporting(true);
+    try {
+      await exportProfitExcel({
+        ...profit,
+        expenses,
+      });
+      showToast({
+        kind: 'success',
+        title: 'Đã xuất tệp Excel Chi phí & Lợi nhuận',
+      });
+    } catch (err) {
+      showToast({
+        kind: 'error',
+        title: 'Không thể xuất tệp Excel',
+        description: normalizeClientError(err, 'Vui lòng thử lại.'),
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const isLoading = profitQuery.isLoading || expensesQuery.isLoading;
   const loadError = profitQuery.error || expensesQuery.error || categoriesQuery.error;
 
@@ -310,6 +335,17 @@ export function ExpensesProfitView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="subtle"
+            size="sm"
+            loading={exporting}
+            disabled={!profit || isLoading}
+            leftIcon={<FileSpreadsheet className="h-4 w-4" aria-hidden="true" />}
+            onClick={() => void handleExportExcel()}
+          >
+            Xuất Excel
+          </Button>
           <Button
             type="button"
             variant="secondary"
