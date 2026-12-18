@@ -168,19 +168,27 @@ export function InventoryView() {
   const monthReport = monthReportQuery.data ?? null;
 
   const coreInventoryLoading =
-    ingredientsQuery.isLoading || stockInQuery.isLoading || stocktakesQuery.isLoading;
+    ingredientsQuery.isLoading ||
+    (canInOut && stockInQuery.isLoading) ||
+    (canStocktake && stocktakesQuery.isLoading);
   const coreInventoryError =
-    ingredientsQuery.isError || stockInQuery.isError || stocktakesQuery.isError;
+    ingredientsQuery.isError ||
+    (canInOut && stockInQuery.isError) ||
+    (canStocktake && stocktakesQuery.isError);
   const firstCoreError =
-    ingredientsQuery.error ?? stockInQuery.error ?? stocktakesQuery.error;
+    ingredientsQuery.error ??
+    (canInOut ? stockInQuery.error : null) ??
+    (canStocktake ? stocktakesQuery.error : null);
   const retryingCore =
-    ingredientsQuery.isFetching || stockInQuery.isFetching || stocktakesQuery.isFetching;
+    ingredientsQuery.isFetching ||
+    (canInOut && stockInQuery.isFetching) ||
+    (canStocktake && stocktakesQuery.isFetching);
   const retryCoreInventory = () => {
     void Promise.all([
       ingredientsQuery.refetch(),
-      stockInQuery.refetch(),
-      stockOutQuery.refetch(),
-      stocktakesQuery.refetch(),
+      canInOut ? stockInQuery.refetch() : Promise.resolve(),
+      canInOut ? stockOutQuery.refetch() : Promise.resolve(),
+      canStocktake ? stocktakesQuery.refetch() : Promise.resolve(),
       isOwner ? monthReportQuery.refetch() : Promise.resolve(),
     ]);
   };
