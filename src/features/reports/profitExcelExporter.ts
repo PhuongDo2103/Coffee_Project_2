@@ -85,9 +85,9 @@ export async function buildProfitWorkbook(input: ProfitExportInput): Promise<Exc
   h1.height = 24;
 
   const summaryRows: Array<[string, number, string, boolean?]> = [
-    ['Tổng doanh thu bán thẻ', input.gross_revenue_vnd, 'Tổng thu các giao dịch thanh toán'],
-    ['Tổng hoàn tiền', input.refunds_vnd, 'Các lượt hủy / hoàn tiền trong kỳ'],
-    ['Doanh thu thực thu', input.net_revenue_vnd, 'Tổng doanh thu − Hoàn tiền', true],
+    ['Tổng tiền đã thu', input.gross_revenue_vnd, 'Tổng thu các giao dịch thanh toán'],
+    ['Tổng tiền hoàn', input.refunds_vnd, 'Các lượt hủy / hoàn tiền trong kỳ'],
+    ['Doanh thu thực tế', input.net_revenue_vnd, 'Tổng tiền đã thu − Tổng tiền hoàn', true],
     ['Chi phí nguyên liệu', input.ingredient_cost_vnd, 'Tổng tiền các phiếu nhập kho trong kỳ'],
     ['Chi phí lương nhân viên', input.payroll_cost_vnd, 'Tổng tiền công các ca làm hoàn thành'],
     ['Chi phí vận hành khác', input.other_expenses_vnd, `${input.expenses.length} khoản chi đã ghi nhận`],
@@ -95,7 +95,7 @@ export async function buildProfitWorkbook(input: ProfitExportInput): Promise<Exc
     [
       'Lợi nhuận ước tính',
       input.estimated_profit_vnd,
-      'Doanh thu thực thu − Tổng chi phí',
+      'Doanh thu thực tế − Tổng chi phí',
       true,
     ],
   ];

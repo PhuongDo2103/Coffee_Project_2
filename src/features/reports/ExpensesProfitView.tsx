@@ -402,7 +402,7 @@ export function ExpensesProfitView() {
           {/* 5-KPI Profit & Cost Strip */}
           <section className="rounded-xl border border-[#DCDCD3] bg-[#E8E7E0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px overflow-hidden">
             <div className="bg-white px-4 py-4">
-              <div className="text-xs font-medium text-[#4A544E]">Doanh thu thực thu</div>
+              <div className="text-xs font-medium text-[#4A544E]">Doanh thu thực tế</div>
               <div className="mt-2 text-2xl font-bold text-[#1E2521] tabular-nums">
                 {formatVND(profit.net_revenue_vnd)}
               </div>

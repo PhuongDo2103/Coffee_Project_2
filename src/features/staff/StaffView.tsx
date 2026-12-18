@@ -878,9 +878,13 @@ export function StaffView() {
                           <span className="inline-flex rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37]">
                             Chủ quán
                           </span>
+                        ) : acc.warehouse_role === 'stocktake' ? (
+                          <span className="inline-flex rounded-md bg-[#FEF4DF] px-2 py-0.5 text-xs font-medium text-[#8E4906] whitespace-nowrap">
+                            NV kiểm kê
+                          </span>
                         ) : (
-                          <span className="inline-flex rounded-md bg-[#F2F4F2] px-2 py-0.5 text-xs font-medium text-[#4A534E]">
-                            Nhân viên
+                          <span className="inline-flex rounded-md bg-[#F2F4F2] px-2 py-0.5 text-xs font-medium text-[#4A534E] whitespace-nowrap">
+                            NV nhập/xuất
                           </span>
                         )}
                       </div>
@@ -1004,9 +1008,13 @@ export function StaffView() {
                         <span className="inline-flex rounded-md bg-[#E7F1EA] px-2 py-0.5 text-xs font-medium text-[#224A37]">
                           Chủ quán
                         </span>
+                      ) : acc.warehouse_role === 'stocktake' ? (
+                        <span className="inline-flex rounded-md bg-[#FEF4DF] px-2 py-0.5 text-xs font-medium text-[#8E4906] whitespace-nowrap">
+                          NV kiểm kê
+                        </span>
                       ) : (
-                        <span className="inline-flex rounded-md bg-[#F2F4F2] px-2 py-0.5 text-xs font-medium text-[#4A534E]">
-                          Nhân viên
+                        <span className="inline-flex rounded-md bg-[#F2F4F2] px-2 py-0.5 text-xs font-medium text-[#4A534E] whitespace-nowrap">
+                          NV nhập/xuất
                         </span>
                       )}
                     </td>
