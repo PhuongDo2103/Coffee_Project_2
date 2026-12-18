@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         supabase
           .from('transactions')
           .select('amount_vnd, status')
-          .eq('status', 'paid')
+          .eq('status', 'completed')
           .gte('paid_at', startIso)
           .lte('paid_at', endIso),
         supabase

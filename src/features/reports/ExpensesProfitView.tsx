@@ -473,9 +473,9 @@ export function ExpensesProfitView() {
             </section>
           )}
 
-          {/* Expense list table */}
+          {/* Expense list table (Desktop) & cards (Mobile) */}
           <section className="rounded-xl border border-[#DCDCD3] bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#ECEEE9] flex items-center justify-between gap-2">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[#ECEEE9] flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <h3 className="text-sm font-semibold text-[#1E2521]">
                 Danh sách khoản chi phí ({expenses.length})
               </h3>
@@ -489,8 +489,52 @@ export function ExpensesProfitView() {
                 Chưa có khoản chi phí nào trong khoảng thời gian này. Bấm <strong>Thêm chi phí</strong> để ghi nhận.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
+              <>
+                {/* Mobile Cards */}
+                <div className="md:hidden divide-y divide-[#ECEEE9]">
+                  {expenses.map((row) => (
+                    <div key={row.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[15px] text-[#1E2521]">
+                            {row.category_name}
+                          </div>
+                          <div className="text-xs text-[#5A645E] tabular-nums">
+                            {formatDateHCM(`${row.expense_date}T00:00:00+07:00`)}
+                          </div>
+                        </div>
+                        <div className="text-base font-bold text-[#1E2521] tabular-nums whitespace-nowrap">
+                          {formatVND(row.amount_vnd)}
+                        </div>
+                      </div>
+                      {row.note && (
+                        <p className="text-xs text-[#4A544E] leading-relaxed">{row.note}</p>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditExpense(row)}
+                          className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE0DB] bg-white px-3 text-xs font-medium text-[#1E2521] active:bg-[#F3F5F3] cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteExpense(row)}
+                          className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#EBC7C7] bg-[#FDF5F5] px-3 text-xs font-medium text-[#A82A2A] active:bg-[#FCE8E8] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm text-left">
                   <thead className="bg-[#FAF9F6] text-xs font-semibold text-[#4A544E] border-b border-[#ECEEE9]">
                     <tr>
                       <th className="px-4 py-3">Ngày chi</th>
@@ -540,6 +584,7 @@ export function ExpensesProfitView() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </>
