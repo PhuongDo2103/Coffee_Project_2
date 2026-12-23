@@ -185,14 +185,9 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
           </div>
         </div>
 
-        {/* Quantity (for couples / groups sharing 1 card) */}
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E9E6] bg-white px-4 py-3">
-          <div>
-            <div className="text-sm font-medium text-[#252B28]">Số lượng suất / phiếu</div>
-            <div className="text-xs text-[#626B66]">
-              Khách đi cặp hoặc nhóm dùng chung 1 thẻ thì tăng số lượng
-            </div>
-          </div>
+        {/* Quantity */}
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E9E6] bg-white px-4 py-2.5">
+          <span className="text-sm font-medium text-[#252B28]">Số lượng phiếu</span>
           <div className="inline-flex items-center gap-2 shrink-0">
             <button
               type="button"
