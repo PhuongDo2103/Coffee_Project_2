@@ -14,6 +14,7 @@ export const startSessionSchema = z.object({
   package_code: packageCodeSchema,
   payment_method: paymentMethodSchema,
   idempotency_key: z.string().min(8),
+  quantity: z.number().int().min(1, 'Số lượng tối thiểu là 1.').max(20, 'Số lượng tối đa là 20.').default(1),
   customer_name: z
     .string()
     .trim()
@@ -26,6 +27,7 @@ export const extendSessionSchema = z.object({
   package_code: packageCodeSchema,
   payment_method: paymentMethodSchema,
   idempotency_key: z.string().min(8),
+  quantity: z.number().int().min(1, 'Số lượng tối thiểu là 1.').max(20, 'Số lượng tối đa là 20.').default(1),
 });
 
 export const checkoutSessionSchema = z.object({
@@ -58,8 +60,8 @@ export const cancelSessionSchema = z
     }
   });
 
-export type StartSessionInput = z.infer<typeof startSessionSchema>;
-export type ExtendSessionInput = z.infer<typeof extendSessionSchema>;
+export type StartSessionInput = z.input<typeof startSessionSchema>;
+export type ExtendSessionInput = z.input<typeof extendSessionSchema>;
 export type CheckoutSessionInput = z.infer<typeof checkoutSessionSchema>;
 export type CancelSessionInput = z.infer<typeof cancelSessionSchema>;
 

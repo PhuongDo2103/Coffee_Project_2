@@ -24,6 +24,9 @@ export async function POST(request: Request) {
     if (trimmedCustomerName) {
       rpcArgs.p_customer_name = trimmedCustomerName;
     }
+    if (input.quantity > 1) {
+      rpcArgs.p_quantity = input.quantity;
+    }
     const { data, error } = await supabase.rpc('start_session', rpcArgs);
 
     if (error) return jsonError(error, 'Không thể mở thẻ.', 400);

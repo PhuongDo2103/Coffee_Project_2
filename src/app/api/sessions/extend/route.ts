@@ -13,13 +13,17 @@ export async function POST(request: Request) {
     const input = extendSessionSchema.parse(raw);
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase.rpc('extend_session', {
+    const rpcArgs: Record<string, unknown> = {
       p_session_id: input.session_id,
       p_package_code: input.package_code,
       p_payment_method: input.payment_method,
       p_idempotency_key: input.idempotency_key,
       p_actor_label: auth.user.full_name,
-    });
+    };
+    if (input.quantity > 1) {
+      rpcArgs.p_quantity = input.quantity;
+    }
+    const { data, error } = await supabase.rpc('extend_session', rpcArgs);
 
     if (error) return jsonError(error, 'Không thể gia hạn thẻ.', 400);
 

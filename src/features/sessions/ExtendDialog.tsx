@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Banknote, Check, Clock, Landmark } from 'lucide-react';
+import { ArrowRight, Banknote, Check, Clock, Landmark, Minus, Plus } from 'lucide-react';
 import { DashboardMica, PackageCode, PaymentMethod, Receipt } from '@/types/database';
 import { generateUuid, PACKAGE_CODES, SERVICE_PACKAGES } from '@/lib/constants';
 import { PAYMENT_METHOD_LABELS } from '@/lib/schemas';
@@ -26,6 +26,7 @@ interface ExtendDialogProps {
 export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
   const [cachedMica, setCachedMica] = useState<DashboardMica | null>(null);
   const [packageCode, setPackageCode] = useState<PackageCode>('2h');
+  const [quantity, setQuantity] = useState<number>(1);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
     if (mica && mica.active_session) {
       setCachedMica(mica);
       setPackageCode('2h');
+      setQuantity(1);
       setPaymentMethod('cash');
       setIdempotencyKey(generateUuid());
       setErrorMsg(null);
@@ -50,6 +52,9 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
 
   const currentPkg = SERVICE_PACKAGES[session.current_package_code];
   const extPkg = SERVICE_PACKAGES[packageCode];
+  const totalVnd = extPkg.price_vnd * quantity;
+  const extDisplayLabel =
+    quantity > 1 ? `${extPkg.name} × ${quantity}` : extPkg.name;
 
   const startedMs = Date.parse(session.started_at);
   const currentExpiresMs = Date.parse(session.expires_at);
@@ -70,11 +75,12 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
         package_code: packageCode,
         payment_method: paymentMethod,
         idempotency_key: idempotencyKey || generateUuid(),
+        quantity,
       });
       showToast({
         kind: 'success',
         title: `Đã gia hạn cho Thẻ ${activeMica.mica_code}`,
-        description: `Giờ kết thúc mới: ${formatTimeHCM(result.session.expires_at)} (${formatVND(extPkg.price_vnd)})`,
+        description: `Giờ kết thúc mới: ${formatTimeHCM(result.session.expires_at)} (${formatVND(totalVnd)})`,
       });
       onClose();
       onSuccess(result.receipt);
@@ -179,6 +185,39 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
           </div>
         </div>
 
+        {/* Quantity (for couples / groups sharing 1 card) */}
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E9E6] bg-white px-4 py-3">
+          <div>
+            <div className="text-sm font-medium text-[#252B28]">Số lượng suất / phiếu</div>
+            <div className="text-xs text-[#626B66]">
+              Khách đi cặp hoặc nhóm dùng chung 1 thẻ thì tăng số lượng
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-label="Giảm số lượng"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#D4D9D3] bg-[#FAF9F6] text-[#1E2521] hover:bg-[#EFEFE9] disabled:opacity-40 cursor-pointer"
+            >
+              <Minus className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="w-8 text-center text-base font-bold text-[#1E2521] tabular-nums">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              aria-label="Tăng số lượng"
+              disabled={quantity >= 20}
+              onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#D4D9D3] bg-[#FAF9F6] text-[#1E2521] hover:bg-[#EFEFE9] disabled:opacity-40 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
         {/* Payment method */}
         <div>
           <label className="block text-sm font-semibold text-[#1E2521] mb-2">
@@ -225,7 +264,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
           </div>
           <div className="flex justify-between">
             <span className="text-[#626B66]">Gói gia hạn</span>
-            <span className="font-semibold text-[#252B28]">{extPkg.name}</span>
+            <span className="font-semibold text-[#252B28]">{extDisplayLabel}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-[#626B66]">Phương thức</span>
@@ -248,7 +287,7 @@ export function ExtendDialog({ mica, onClose, onSuccess }: ExtendDialogProps) {
           <div className="pt-2 mt-2 border-t border-[#E2E6E2] flex justify-between items-baseline">
             <span className="font-semibold text-[#252B28]">Số tiền cần thu</span>
             <span className="text-lg font-bold text-[#315C48] tabular-nums">
-              {formatVND(extPkg.price_vnd)}
+              {formatVND(totalVnd)}
             </span>
           </div>
         </div>
