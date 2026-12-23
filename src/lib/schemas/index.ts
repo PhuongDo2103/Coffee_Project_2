@@ -10,7 +10,7 @@ export const cancelReasonCodeSchema = z.enum([
 ]);
 
 export const startSessionSchema = z.object({
-  mica_id: z.number().int().min(1).max(20),
+  mica_id: z.number().int().min(1).max(100),
   package_code: packageCodeSchema,
   payment_method: paymentMethodSchema,
   idempotency_key: z.string().min(8),
