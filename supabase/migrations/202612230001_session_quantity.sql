@@ -175,15 +175,16 @@ BEGIN
   )
   RETURNING * INTO v_receipt;
 
-  INSERT INTO public.audit_logs (
-    action, entity_type, entity_id, mica_code, summary, actor, created_at
-  )
+  INSERT INTO public.audit_logs (action, entity_id, actor_id, actor_name, detail, created_at)
   VALUES (
-    'session_started', 'session', v_session.id, v_mica.code,
+    'start_session',
+    v_session.id,
+    'counter_staff',
+    v_session.created_by,
     'Mở Thẻ ' || v_mica.code ||
       COALESCE(' — Khách: ' || v_customer_name, '') ||
       ' (' || v_pkg_display || ')',
-    v_session.created_by, v_now
+    v_now
   );
 
   RETURN jsonb_build_object(
@@ -366,13 +367,14 @@ BEGIN
   )
   RETURNING * INTO v_receipt;
 
-  INSERT INTO public.audit_logs (
-    action, entity_type, entity_id, mica_code, summary, actor, created_at
-  )
+  INSERT INTO public.audit_logs (action, entity_id, actor_id, actor_name, detail, created_at)
   VALUES (
-    'session_extended', 'session', v_session.id, v_session.mica_code,
+    'extend_session',
+    v_session.id,
+    'counter_staff',
+    v_actor,
     'Gia hạn Thẻ ' || v_session.mica_code || ' (' || v_pkg_display || ')',
-    v_actor, v_now
+    v_now
   );
 
   RETURN jsonb_build_object(
