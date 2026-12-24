@@ -20,7 +20,7 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   title: 'Cà Phê Học Bài | Quản lý thẻ & Doanh thu',
   description:
-    'Hệ thống quản lý 20 thẻ, lượt sử dụng, thanh toán, phiếu mã QR điện tử, kho nguyên liệu và nhân sự của Cà Phê Học Bài.',
+    'Hệ thống quản lý thẻ bàn, lượt sử dụng, thanh toán, phiếu mã QR điện tử, kho nguyên liệu và nhân sự của Cà Phê Học Bài.',
 };
 
 export const viewport: Viewport = {

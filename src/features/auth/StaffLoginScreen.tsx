@@ -139,7 +139,7 @@ export function StaffLoginScreen({
                 Vận hành gọn gàng.
               </p>
               <p className="text-xs text-white/78 leading-relaxed">
-                Quản lý 20 thẻ, kho nguyên liệu, chấm công nhân viên và doanh thu nội bộ.
+                Quản lý thẻ bàn, kho nguyên liệu, chấm công và doanh thu nội bộ.
               </p>
             </div>
           </div>

@@ -289,7 +289,7 @@ export function AdvancedSettingsView() {
                 <div>
                   <dt className="inline font-semibold text-[#224A37]">Giữ nguyên: </dt>
                   <dd className="inline text-[#3F4843]">
-                    Tài khoản Chủ quán, 20 thẻ bàn, 3 gói giá, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
+                    Tài khoản Chủ quán, danh sách thẻ bàn, 3 gói giá, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
                   </dd>
                 </div>
               </dl>
