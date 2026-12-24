@@ -132,16 +132,14 @@ export function StaffLoginScreen({
               </span>
             </div>
 
-            <div className="ml-auto max-w-[320px] pt-10 lg:pt-0 space-y-1.5 text-right">
+            <div className="ml-auto max-w-[420px] pt-10 lg:pt-0 space-y-2 text-right">
               <p className="font-display text-[22px] sm:text-[25px] font-medium tracking-[-0.015em] leading-[1.24] text-[#FAF9F5]">
                 Không gian tập trung.
                 <br />
                 Vận hành gọn gàng.
               </p>
-              <p className="text-xs text-white/78 leading-relaxed">
-                Quản lý thẻ bàn, kho nguyên liệu,
-                <br />
-                chấm công và doanh thu nội bộ.
+              <p className="text-xs text-white/80 leading-relaxed sm:whitespace-nowrap">
+                Quản lý thẻ bàn, kho nguyên liệu, chấm công và doanh thu nội bộ.
               </p>
             </div>
           </div>
