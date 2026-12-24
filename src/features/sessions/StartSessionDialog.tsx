@@ -73,7 +73,7 @@ export function StartSessionDialog({
       showToast({
         kind: 'success',
         title: trimmedName
-          ? `Đã mở Thẻ ${activeMica.mica_code} — ${trimmedName}`
+          ? `Đã mở Thẻ ${activeMica.mica_code} - ${trimmedName}`
           : `Đã mở Thẻ ${activeMica.mica_code}`,
         description: `${pkgDisplayLabel}, ${formatVND(totalVnd)} (${PAYMENT_METHOD_LABELS[paymentMethod]})`,
       });
@@ -243,7 +243,7 @@ export function StartSessionDialog({
           <div className="space-y-0.5 text-sm">
             <div className="font-semibold text-[#1F2622]">
               Thẻ {activeMica.mica_code} ({pkgDisplayLabel})
-              {customerName.trim() ? ` — ${customerName.trim()}` : ''}
+              {customerName.trim() ? ` - ${customerName.trim()}` : ''}
             </div>
             <div className="text-xs text-[#5E6762]">
               Thanh toán bằng {PAYMENT_METHOD_LABELS[paymentMethod]}
