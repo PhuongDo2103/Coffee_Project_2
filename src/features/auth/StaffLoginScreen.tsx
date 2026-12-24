@@ -138,8 +138,10 @@ export function StaffLoginScreen({
                 <br />
                 Vận hành gọn gàng.
               </p>
-              <p className="text-xs text-white/80 leading-relaxed sm:whitespace-nowrap">
-                Quản lý thẻ bàn, kho nguyên liệu, chấm công và doanh thu nội bộ.
+              <p className="text-xs text-white/80 leading-relaxed">
+                Quản lý thẻ bàn, kho nguyên liệu, chấm công
+                <br />
+                và doanh thu nội bộ.
               </p>
             </div>
           </div>
