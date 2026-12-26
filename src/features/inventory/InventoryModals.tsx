@@ -504,7 +504,7 @@ export function StockInModal({
                     <input
                       type="number"
                       min="0"
-                      step="500"
+                      step="1"
                       value={line.unit_price_vnd}
                       onChange={(e) =>
                         updateLine(line.key, { unit_price_vnd: e.target.value })

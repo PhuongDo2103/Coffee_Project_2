@@ -253,7 +253,7 @@ export function EmployeeFormModal({
             <input
               type="number"
               min="0"
-              step="1000"
+              step="1"
               required
               value={hourlyRate}
               onChange={(e) => setHourlyRate(e.target.value)}

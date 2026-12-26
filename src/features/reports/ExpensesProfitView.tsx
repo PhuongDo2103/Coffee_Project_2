@@ -644,8 +644,8 @@ export function ExpensesProfitView() {
               <input
                 type="number"
                 required
-                min={1000}
-                step={1000}
+                min={1}
+                step={1}
                 value={formAmount}
                 onChange={(e) => setFormAmount(e.target.value)}
                 placeholder="VD: 1500000"
