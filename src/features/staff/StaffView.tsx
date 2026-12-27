@@ -1133,10 +1133,10 @@ export function StaffView() {
                       <th className="px-4 py-3 font-medium">Ngày làm</th>
                       <th className="px-4 py-3 font-medium">Giờ vào ca</th>
                       <th className="px-4 py-3 font-medium">Giờ ra ca</th>
-                      <th className="px-4 py-3 font-medium text-right">Giờ làm việc</th>
+                      <th className="px-4 py-3 font-medium">Giờ làm việc</th>
                       <th className="px-4 py-3 font-medium">Trạng thái</th>
                       <th className="px-4 py-3 font-medium">Ghi chú</th>
-                      <th className="px-4 py-3 font-medium text-right">Xử lý</th>
+                      <th className="px-4 py-3 font-medium text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ECEEEB]">
@@ -1157,7 +1157,7 @@ export function StaffView() {
                         <td className="px-4 py-3 tabular-nums text-[#1E2521]">
                           {row.check_out_at ? formatTimeHCM(row.check_out_at) : '-'}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#244736]">
+                        <td className="px-4 py-3 font-semibold tabular-nums text-[#244736]">
                           {formatMinutesLabel(row.actual_work_minutes)}
                         </td>
                         <td className="px-4 py-3">
@@ -1348,10 +1348,10 @@ export function StaffView() {
                   <thead className="bg-[#F6F6F2] text-xs text-[#5A645E] border-b border-[#E5E8E5]">
                     <tr>
                       <th className="px-4 py-3 font-medium">Nhân viên</th>
-                      <th className="px-4 py-3 font-medium text-right">Số ca</th>
-                      <th className="px-4 py-3 font-medium text-right">Tổng giờ làm</th>
-                      <th className="px-4 py-3 font-medium text-right">Lương/giờ</th>
-                      <th className="px-4 py-3 font-medium text-right">Tổng tiền công</th>
+                      <th className="px-4 py-3 font-medium">Số ca</th>
+                      <th className="px-4 py-3 font-medium">Tổng giờ làm</th>
+                      <th className="px-4 py-3 font-medium">Lương/giờ</th>
+                      <th className="px-4 py-3 font-medium">Tổng tiền công</th>
                       <th className="px-4 py-3 font-medium">Trạng thái</th>
                       <th className="px-4 py-3 font-medium">Ngày thanh toán</th>
                       <th className="px-4 py-3 font-medium text-right">Thao tác</th>
@@ -1371,10 +1371,10 @@ export function StaffView() {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-[#1E2521]">
+                        <td className="px-4 py-3 tabular-nums text-[#1E2521]">
                           {row.shift_count}
                         </td>
-                        <td className="px-4 py-3 text-right font-medium tabular-nums text-[#1E2521]">
+                        <td className="px-4 py-3 font-medium tabular-nums text-[#1E2521]">
                           <div>
                             {row.total_work_hours.toLocaleString('vi-VN', {
                               minimumFractionDigits: 2,
@@ -1392,10 +1392,10 @@ export function StaffView() {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-[#5A645E]">
+                        <td className="px-4 py-3 tabular-nums text-[#5A645E]">
                           {formatVND(row.hourly_rate_vnd)}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#244736]">
+                        <td className="px-4 py-3 font-semibold tabular-nums text-[#244736]">
                           {formatVND(row.total_pay_vnd)}
                         </td>
                         <td className="px-4 py-3">
