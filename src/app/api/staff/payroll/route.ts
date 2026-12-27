@@ -31,6 +31,13 @@ const payrollActionSchema = z.discriminatedUnion('action', [
     paid_at_iso: z.string().optional(),
     note: z.string().max(400).optional(),
   }),
+  z.object({
+    action: z.literal('adjust_hours'),
+    employee_id: z.string().uuid(),
+    period_month: z.string().regex(/^\d{4}-\d{2}$/),
+    adjustment_minutes: z.number().int().min(-10000).max(10000),
+    note: z.string().trim().min(2, 'Vui lòng nhập lý do điều chỉnh giờ làm.').max(400),
+  }),
 ]);
 
 async function loadPayrollInputs(periodMonth: string) {
@@ -80,6 +87,8 @@ async function loadPayrollInputs(periodMonth: string) {
     period_month: p.period_month,
     shift_count: Number(p.shift_count),
     total_work_hours: Number(p.total_work_hours),
+    adjustment_minutes: Number(p.adjustment_minutes ?? 0),
+    adjustment_note: p.adjustment_note ? String(p.adjustment_note) : null,
     hourly_rate_vnd: Number(p.hourly_rate_vnd),
     total_pay_vnd: Number(p.total_pay_vnd),
     needs_review_count: Number(p.needs_review_count),
@@ -162,6 +171,46 @@ export async function POST(request: Request) {
         { error: 'Không tìm thấy dữ liệu lương của nhân viên trong kỳ này.' },
         { status: 404 }
       );
+    }
+
+    if (body.action === 'adjust_hours') {
+      if (current.status !== 'unconfirmed') {
+        return NextResponse.json(
+          { error: 'Bảng lương đã chốt. Vui lòng mở lại bảng lương trước khi điều chỉnh tổng giờ.' },
+          { status: 409 }
+        );
+      }
+
+      const prevAdj = Number(current.adjustment_minutes ?? 0);
+      const baseMinutes = Math.max(0, Math.round(current.total_work_hours * 60) - prevAdj);
+      const nextMinutes = Math.max(0, baseMinutes + body.adjustment_minutes);
+      const nextHours = Math.round((nextMinutes / 60) * 100) / 100;
+      const nextPay = Math.round((nextMinutes / 60) * current.hourly_rate_vnd);
+
+      const { data: upserted, error: upErr } = await supabase
+        .from('payroll_records')
+        .upsert(
+          {
+            employee_id: current.employee_id,
+            employee_code: current.employee_code,
+            employee_name: current.employee_name,
+            period_month: current.period_month,
+            shift_count: current.shift_count,
+            total_work_hours: nextHours,
+            adjustment_minutes: body.adjustment_minutes,
+            adjustment_note: body.note,
+            hourly_rate_vnd: current.hourly_rate_vnd,
+            total_pay_vnd: nextPay,
+            needs_review_count: current.needs_review_count,
+            status: 'unconfirmed',
+          },
+          { onConflict: 'employee_id,period_month' }
+        )
+        .select('*')
+        .single();
+
+      if (upErr) return jsonError(upErr, 'Không thể lưu điều chỉnh tổng giờ.', 400);
+      return NextResponse.json({ payroll: upserted });
     }
 
     if (body.action === 'confirm') {

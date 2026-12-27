@@ -6,12 +6,9 @@ import {
   Camera,
   CheckCircle2,
   FileSpreadsheet,
-  Keyboard,
+  Image as ImageIcon,
   Lock,
-  LogIn,
-  LogOut,
   Pencil,
-  QrCode,
   RotateCcw,
   Search,
   Unlock,
@@ -50,7 +47,11 @@ import {
   ResolveAttendanceModal,
   ShopQrModal,
 } from './StaffModals';
-import { QrScannerModal } from './QrScannerModal';
+import {
+  AdjustPayrollHoursModal,
+  AttendanceCameraModal,
+  AttendancePhotoModal,
+} from './AttendanceCameraModal';
 
 type OwnerTab = 'employees' | 'attendance' | 'payroll';
 
@@ -187,13 +188,12 @@ function StaffPersonalAttendanceView() {
     return Math.max(0, nowMs - Date.parse(activeShift.check_in_at));
   }, [activeShift, nowMs]);
 
-  const handleCheckIn = async (tokenOverride?: string) => {
+  const handleCheckIn = async (photoUrl: string) => {
     if (submittingAction) return;
-    const token = (tokenOverride ?? qrInput).trim();
     setSubmittingAction(true);
     try {
-      const rec = await operationsRepository.checkIn(token);
-      setQrInput('');
+      const rec = await operationsRepository.checkIn(photoUrl);
+      setScannerMode(null);
       bump();
       showToast({
         kind: 'success',
@@ -204,20 +204,19 @@ function StaffPersonalAttendanceView() {
       showToast({
         kind: 'error',
         title: 'Không thể chấm công vào ca',
-        description: normalizeClientError(err, 'Vui lòng kiểm tra mã QR.'),
+        description: normalizeClientError(err, 'Vui lòng thử chụp ảnh lại.'),
       });
     } finally {
       setSubmittingAction(false);
     }
   };
 
-  const handleCheckOut = async (tokenOverride?: string) => {
+  const handleCheckOut = async (photoUrl: string) => {
     if (submittingAction) return;
-    const token = (tokenOverride ?? qrInput).trim();
     setSubmittingAction(true);
     try {
-      const rec = await operationsRepository.checkOut(token);
-      setQrInput('');
+      const rec = await operationsRepository.checkOut(photoUrl);
+      setScannerMode(null);
       bump();
       showToast({
         kind: 'success',
@@ -228,7 +227,7 @@ function StaffPersonalAttendanceView() {
       showToast({
         kind: 'error',
         title: 'Không thể chấm công ra ca',
-        description: normalizeClientError(err, 'Vui lòng kiểm tra lại.'),
+        description: normalizeClientError(err, 'Vui lòng thử chụp ảnh lại.'),
       });
     } finally {
       setSubmittingAction(false);
@@ -297,91 +296,38 @@ function StaffPersonalAttendanceView() {
           </div>
         )}
 
-        {/* Primary Action: Scan Shop QR directly with Phone Camera */}
-        <div className="rounded-xl border border-[#E5E8E5] bg-[#FAF9F6] p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-[#1E2521] flex items-center gap-1.5">
-                <QrCode className="h-4 w-4 text-[#315C48]" aria-hidden="true" />
-                Chấm công bằng mã QR tại quán
-              </div>
-              <p className="mt-0.5 text-xs text-[#4A544E]">
-                {!activeShift
-                  ? 'Bấm nút bên cạnh để mở máy ảnh và quét mã QR đặt tại quầy.'
-                  : 'Quét lại mã QR tại quầy khi kết thúc ca. Nếu làm thêm ca sau trong ngày, chỉ cần quét vào ca mới.'}
-              </p>
+        {/* Primary Action: Live Camera Photo Check-in / Check-out */}
+        <div className="rounded-xl border border-[#E5E8E5] bg-[#FAF9F6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-[#1E2521]">
+              Chấm công bằng ảnh chụp tại quầy
             </div>
-
-            <div className="flex flex-wrap gap-2 shrink-0">
-              {!activeShift ? (
-                <Button
-                  type="button"
-                  onClick={() => setScannerMode('check_in')}
-                  className="w-full sm:w-auto"
-                >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                  Quét mã QR vào ca
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => setScannerMode('check_out')}
-                  className="w-full sm:w-auto"
-                >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                  Quét mã QR ra ca
-                </Button>
-              )}
-            </div>
+            <p className="mt-0.5 text-xs text-[#4A544E]">
+              {!activeShift
+                ? 'Bấm nút bên cạnh để mở máy ảnh và chụp ảnh bắt đầu ca.'
+                : 'Chụp ảnh xác nhận khi kết thúc ca làm việc.'}
+            </p>
           </div>
 
-          {/* Secondary Fallback: Manual QR Code Entry (for devices without camera or demo testing) */}
-          <div className="pt-2.5 border-t border-[#E8EAE5]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {!activeShift ? (
+              <Button
                 type="button"
-                onClick={() => setShowManualInput((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A645E] hover:text-[#1E2521] cursor-pointer"
+                onClick={() => setScannerMode('check_in')}
+                className="w-full sm:w-auto"
               >
-                <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
-                {showManualInput
-                  ? 'Ẩn ô nhập mã dự phòng'
-                  : 'Không mở được máy ảnh? Nhập mã QR thủ công'}
-              </button>
-            </div>
-
-            {showManualInput && (
-              <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
-                <input
-                  id="staff-qr-token"
-                  type="text"
-                  value={qrInput}
-                  onChange={(e) => setQrInput(e.target.value)}
-                  placeholder="Nhập mã ghi dưới hình QR tại quầy (VD: CPHB-QR-...)"
-                  className="flex-1 rounded-xl border border-[#DCE0DB] bg-white px-3.5 py-2 text-sm text-[#1E2521] placeholder:text-[#8E9691] focus:border-[#315C48] focus:outline-none focus:ring-2 focus:ring-[#315C48]/15 tabular-nums"
-                />
-                {!activeShift ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => handleCheckIn()}
-                    className="shrink-0"
-                  >
-                    <LogIn className="h-4 w-4" aria-hidden="true" />
-                    Xác nhận vào ca
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => handleCheckOut()}
-                    className="shrink-0"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Xác nhận ra ca
-                  </Button>
-                )}
-              </div>
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Chấm công vào ca
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => setScannerMode('check_out')}
+                className="w-full sm:w-auto"
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Chấm công ra ca
+              </Button>
             )}
           </div>
         </div>
@@ -518,15 +464,16 @@ function StaffPersonalAttendanceView() {
       </>
       )}
 
-      <QrScannerModal
+      <AttendanceCameraModal
         open={scannerMode !== null}
         mode={scannerMode ?? 'check_in'}
+        submitting={submittingAction}
         onClose={() => setScannerMode(null)}
-        onDetected={(token) => {
+        onCaptured={(photoUrl) => {
           if (scannerMode === 'check_out') {
-            handleCheckOut(token);
+            void handleCheckOut(photoUrl);
           } else {
-            handleCheckIn(token);
+            void handleCheckIn(photoUrl);
           }
         }}
       />
@@ -559,6 +506,8 @@ export function StaffView() {
   const [confirmLockTarget, setConfirmLockTarget] = useState<PublicUser | null>(null);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [resolvingShift, setResolvingShift] = useState<AttendanceRecord | null>(null);
+  const [viewingPhotoShift, setViewingPhotoShift] = useState<AttendanceRecord | null>(null);
+  const [adjustingPayroll, setAdjustingPayroll] = useState<PayrollRecord | null>(null);
   const [payrollModalTarget, setPayrollModalTarget] = useState<{
     record: PayrollRecord;
     mode: PayrollModalMode;
@@ -652,19 +601,11 @@ export function StaffView() {
             Nhân sự & Lương
           </h1>
           <p className="mt-1 text-sm text-[#4A544E]">
-            Quản lý tài khoản nhân viên, chấm công QR theo ca và chốt bảng lương hàng tháng.
+            Quản lý tài khoản nhân viên, chấm công bằng ảnh chụp và chốt bảng lương hàng tháng.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setQrModalOpen(true)}
-          >
-            <QrCode className="h-4 w-4" />
-            Mã QR chấm công
-          </Button>
           <Button
             type="button"
             variant="secondary"
@@ -1153,16 +1094,32 @@ export function StaffView() {
                       </div>
                     )}
 
-                    {row.status === 'needs_review' && (
-                      <button
-                        type="button"
-                        onClick={() => setResolvingShift(row)}
-                        className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#244736] px-3 text-[13px] font-medium text-white active:bg-[#1D3A2C] cursor-pointer"
-                      >
-                        <Wrench className="h-3.5 w-3.5" />
-                        Xác nhận ca
-                      </button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {(row.check_in_photo_url || row.check_out_photo_url) && (
+                        <button
+                          type="button"
+                          onClick={() => setViewingPhotoShift(row)}
+                          className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE0DB] bg-white px-3 text-[13px] font-medium text-[#1E2521] active:bg-[#F3F5F3] cursor-pointer"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          Xem ảnh
+                        </button>
+                      )}
+                      {(row.status === 'needs_review' || row.status === 'completed') && (
+                        <button
+                          type="button"
+                          onClick={() => setResolvingShift(row)}
+                          className={`flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium cursor-pointer ${
+                            row.status === 'needs_review'
+                              ? 'bg-[#244736] text-white active:bg-[#1D3A2C]'
+                              : 'border border-[#DCE0DB] bg-white text-[#1E2521] active:bg-[#F3F5F3]'
+                          }`}
+                        >
+                          <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                          {row.status === 'needs_review' ? 'Xác nhận ca' : 'Sửa giờ'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1215,18 +1172,39 @@ export function StaffView() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {row.status === 'needs_review' ? (
-                            <button
-                              type="button"
-                              onClick={() => setResolvingShift(row)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#244736] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#1D3A2C] cursor-pointer"
-                            >
-                              <Wrench className="h-3.5 w-3.5" />
-                              Xác nhận ca
-                            </button>
-                          ) : (
-                            <span className="text-xs text-[#8E9691]">-</span>
-                          )}
+                          <div className="inline-flex items-center gap-1.5">
+                            {(row.check_in_photo_url || row.check_out_photo_url) && (
+                              <button
+                                type="button"
+                                onClick={() => setViewingPhotoShift(row)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E2521] hover:bg-[#F3F5F3] cursor-pointer"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                Xem ảnh
+                              </button>
+                            )}
+                            {row.status === 'needs_review' ? (
+                              <button
+                                type="button"
+                                onClick={() => setResolvingShift(row)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#244736] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#1D3A2C] cursor-pointer"
+                              >
+                                <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                                Xác nhận ca
+                              </button>
+                            ) : row.status === 'completed' ? (
+                              <button
+                                type="button"
+                                onClick={() => setResolvingShift(row)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E2521] hover:bg-[#F3F5F3] cursor-pointer"
+                              >
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                Sửa giờ
+                              </button>
+                            ) : (
+                              <span className="text-xs text-[#8E9691]">-</span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1315,16 +1293,26 @@ export function StaffView() {
                     )}
 
                     {row.status === 'unconfirmed' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPayrollModalTarget({ record: row, mode: 'confirm' })
-                        }
-                        className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#244736] px-3 text-[13px] font-medium text-white active:bg-[#1D3A2C] cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Chốt lương
-                      </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAdjustingPayroll(row)}
+                          className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE0DB] bg-white px-3 text-[13px] font-medium text-[#1E2521] active:bg-[#F3F5F3] cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Chỉnh giờ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPayrollModalTarget({ record: row, mode: 'confirm' })
+                          }
+                          className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#244736] px-3 text-[13px] font-medium text-white active:bg-[#1D3A2C] cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          Chốt lương
+                        </button>
+                      </div>
                     )}
 
                     {row.status === 'confirmed' && (
@@ -1387,11 +1375,22 @@ export function StaffView() {
                           {row.shift_count}
                         </td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums text-[#1E2521]">
-                          {row.total_work_hours.toLocaleString('vi-VN', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}{' '}
-                          giờ
+                          <div>
+                            {row.total_work_hours.toLocaleString('vi-VN', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{' '}
+                            giờ
+                          </div>
+                          {Boolean(row.adjustment_minutes) && (
+                            <div className="text-[11px] text-[#315C48]">
+                              Đã chỉnh: {row.adjustment_minutes! > 0 ? '+' : ''}
+                              {(row.adjustment_minutes! / 60).toLocaleString('vi-VN', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 2,
+                              })}h
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums text-[#5A645E]">
                           {formatVND(row.hourly_rate_vnd)}
@@ -1418,16 +1417,26 @@ export function StaffView() {
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             {row.status === 'unconfirmed' && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPayrollModalTarget({ record: row, mode: 'confirm' })
-                                }
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#244736] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#1D3A2C] cursor-pointer"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                Chốt lương
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setAdjustingPayroll(row)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE0DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E2521] hover:bg-[#F3F5F3] cursor-pointer"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Chỉnh giờ
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPayrollModalTarget({ record: row, mode: 'confirm' })
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#244736] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#1D3A2C] cursor-pointer"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Chốt lương
+                                </button>
+                              </>
                             )}
                             {row.status === 'confirmed' && (
                               <>
@@ -1490,6 +1499,19 @@ export function StaffView() {
         actor={user}
         record={resolvingShift}
         onResolved={bump}
+      />
+      <AttendancePhotoModal
+        record={viewingPhotoShift}
+        onClose={() => setViewingPhotoShift(null)}
+      />
+      <AdjustPayrollHoursModal
+        record={adjustingPayroll}
+        onClose={() => setAdjustingPayroll(null)}
+        onSaved={() => {
+          bump();
+          showToast({ kind: 'success', title: 'Đã cập nhật điều chỉnh tổng giờ làm' });
+        }}
+        onSubmit={(input) => operationsRepository.adjustPayrollHours(input)}
       />
       <PayrollActionModal
         open={Boolean(payrollModalTarget)}

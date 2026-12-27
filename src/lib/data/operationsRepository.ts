@@ -324,18 +324,18 @@ export const operationsRepository = {
     );
   },
 
-  async checkIn(qrToken: string): Promise<AttendanceRecord> {
+  async checkIn(photoUrl: string): Promise<AttendanceRecord> {
     const res = await opsFetch<{ record: AttendanceRecord }>('/api/staff/attendance', {
       method: 'POST',
-      body: JSON.stringify({ action: 'check_in', qr_token: qrToken }),
+      body: JSON.stringify({ action: 'check_in', photo_url: photoUrl }),
     });
     return res.record;
   },
 
-  async checkOut(qrToken: string): Promise<AttendanceRecord> {
+  async checkOut(photoUrl: string): Promise<AttendanceRecord> {
     const res = await opsFetch<{ record: AttendanceRecord }>('/api/staff/attendance', {
       method: 'POST',
-      body: JSON.stringify({ action: 'check_out', qr_token: qrToken }),
+      body: JSON.stringify({ action: 'check_out', photo_url: photoUrl }),
     });
     return res.record;
   },
@@ -360,6 +360,21 @@ export const operationsRepository = {
       `/api/staff/payroll?${qs.toString()}`
     );
     return res.payroll ?? [];
+  },
+
+  async adjustPayrollHours(input: {
+    employee_id: string;
+    period_month: string;
+    adjustment_minutes: number;
+    note: string;
+  }): Promise<void> {
+    await opsFetch('/api/staff/payroll', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'adjust_hours',
+        ...input,
+      }),
+    });
   },
 
   async confirmPayroll(

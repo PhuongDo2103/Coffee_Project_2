@@ -283,6 +283,8 @@ export interface AttendanceRecord {
   issue_type: AttendanceIssueType | null;
   note: string | null;
   qr_token_used: string | null;
+  check_in_photo_url?: string | null;
+  check_out_photo_url?: string | null;
   resolved_by_name: string | null;
   resolved_at: string | null;
 }
@@ -304,6 +306,8 @@ export interface PayrollRecord {
   period_month: string; // YYYY-MM
   shift_count: number;
   total_work_hours: number; // rounded 2 decimals
+  adjustment_minutes?: number; // owner manual +/- minutes adjustment
+  adjustment_note?: string | null;
   hourly_rate_vnd: number; // frozen snapshot once confirmed
   total_pay_vnd: number; // integer VND
   needs_review_count: number;

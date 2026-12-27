@@ -76,6 +76,8 @@ export function mapAttendanceRow(r: Record<string, unknown>): AttendanceRecord {
     issue_type: (r.issue_type as AttendanceRecord['issue_type']) ?? null,
     note: r.note ? String(r.note) : null,
     qr_token_used: r.qr_token_used ? String(r.qr_token_used) : null,
+    check_in_photo_url: r.check_in_photo_url ? String(r.check_in_photo_url) : null,
+    check_out_photo_url: r.check_out_photo_url ? String(r.check_out_photo_url) : null,
     resolved_by_name: r.resolved_by_name ? String(r.resolved_by_name) : null,
     resolved_at: r.resolved_at ? String(r.resolved_at) : null,
   };
@@ -379,10 +381,12 @@ export function computePayrollForPeriod(params: {
     const completedShifts = empShifts.filter(
       (s) => s.status === 'completed' && s.actual_work_minutes !== null
     );
-    const totalMinutes = completedShifts.reduce(
+    const shiftMinutes = completedShifts.reduce(
       (sum, s) => sum + (s.actual_work_minutes ?? 0),
       0
     );
+    const adjustmentMinutes = Number(stored?.adjustment_minutes ?? 0);
+    const totalMinutes = Math.max(0, shiftMinutes + adjustmentMinutes);
     const totalHours = Math.round((totalMinutes / 60) * 100) / 100;
     const rate = resolveEffectiveHourlyRate({
       employee: emp,
@@ -400,6 +404,8 @@ export function computePayrollForPeriod(params: {
       period_month: params.periodMonth,
       shift_count: completedShifts.length,
       total_work_hours: totalHours,
+      adjustment_minutes: adjustmentMinutes,
+      adjustment_note: stored?.adjustment_note ?? null,
       hourly_rate_vnd: rate,
       total_pay_vnd: totalPay,
       needs_review_count: needsReview,

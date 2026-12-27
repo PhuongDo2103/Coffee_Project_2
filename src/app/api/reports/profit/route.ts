@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
     const supabase = getSupabaseAdmin();
 
-    const [txRes, refundRes, stockInRes, attendanceRes, accountsRes, expensesRes] =
+    const [txRes, refundRes, stockInRes, attendanceRes, accountsRes, expensesRes, payrollAdjRes] =
       await Promise.all([
         supabase
           .from('transactions')
@@ -63,6 +63,11 @@ export async function GET(request: Request) {
           .gte('expense_date', from)
           .lte('expense_date', to)
           .order('expense_date', { ascending: false }),
+        supabase
+          .from('payroll_records')
+          .select('employee_id, hourly_rate_vnd, adjustment_minutes, period_month')
+          .gte('period_month', from.slice(0, 7))
+          .lte('period_month', to.slice(0, 7)),
       ]);
 
     if (txRes.error) return jsonError(txRes.error, 'Không thể tổng hợp doanh thu.', 500);
@@ -104,6 +109,17 @@ export async function GET(request: Request) {
       const rate = rateByEmp.get(String(shift.employee_id)) ?? 0;
       payrollCost += Math.round((minutes / 60) * rate);
     }
+    if (!payrollAdjRes.error && payrollAdjRes.data) {
+      for (const adj of payrollAdjRes.data) {
+        const adjMins = Number(adj.adjustment_minutes) || 0;
+        if (adjMins !== 0) {
+          const rate =
+            Number(adj.hourly_rate_vnd) || rateByEmp.get(String(adj.employee_id)) || 0;
+          payrollCost += Math.round((adjMins / 60) * rate);
+        }
+      }
+    }
+    payrollCost = Math.max(0, payrollCost);
 
     const byCategoryMap = new Map<string, { category_name: string; total_vnd: number; count: number }>();
     let otherExpenses = 0;

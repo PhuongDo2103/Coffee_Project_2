@@ -4,10 +4,12 @@ import { requireAuth, requireOwner } from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { mapAttendanceRow } from '@/lib/supabase/operationsHelpers';
+import { validateStocktakePhotoDataUrl } from '@/lib/validation/imageUpload';
 
 const attendanceActionSchema = z.object({
   action: z.enum(['check_in', 'check_out']),
-  qr_token: z.string().trim().min(1, 'Vui lòng quét hoặc nhập mã QR tại quán.'),
+  photo_url: z.string().min(30, 'Vui lòng chụp ảnh trực tiếp tại quầy để chấm công.'),
+  qr_token: z.string().trim().optional(),
 });
 
 const resolveAttendanceSchema = z.object({
@@ -85,6 +87,12 @@ export async function POST(request: Request) {
 
   try {
     const body = attendanceActionSchema.parse(await request.json());
+
+    const imgCheck = validateStocktakePhotoDataUrl(body.photo_url);
+    if (!imgCheck.ok) {
+      return NextResponse.json({ error: imgCheck.error }, { status: 400 });
+    }
+
     const supabase = getSupabaseAdmin();
 
     // Always bind to verified auth.user.id — never trust client-provided userId (ATT-018)
@@ -92,7 +100,8 @@ export async function POST(request: Request) {
       body.action === 'check_in' ? 'attendance_check_in' : 'attendance_check_out';
     const { data, error } = await supabase.rpc(rpcName, {
       p_employee_id: auth.user.id,
-      p_qr_token: body.qr_token,
+      p_qr_token: body.qr_token ?? null,
+      p_photo_url: body.photo_url,
     });
 
     if (error) {
@@ -118,6 +127,30 @@ export async function PATCH(request: Request) {
   try {
     const body = resolveAttendanceSchema.parse(await request.json());
     const supabase = getSupabaseAdmin();
+
+    // Prevent editing a shift if its monthly payroll is already confirmed/paid
+    const { data: targetShift } = await supabase
+      .from('attendance_records')
+      .select('employee_id, work_date')
+      .eq('id', body.record_id)
+      .maybeSingle();
+
+    if (targetShift?.employee_id && targetShift?.work_date) {
+      const monthKey = String(targetShift.work_date).slice(0, 7);
+      const { data: lockedPayroll } = await supabase
+        .from('payroll_records')
+        .select('status')
+        .eq('employee_id', targetShift.employee_id)
+        .eq('period_month', monthKey)
+        .maybeSingle();
+
+      if (lockedPayroll && (lockedPayroll.status === 'confirmed' || lockedPayroll.status === 'paid')) {
+        return NextResponse.json(
+          { error: 'Bảng lương tháng này đã chốt. Vui lòng mở lại bảng lương trước khi sửa giờ ca.' },
+          { status: 409 }
+        );
+      }
+    }
 
     const { data, error } = await supabase.rpc('resolve_attendance_issue', {
       p_actor_name: auth.user.full_name,
