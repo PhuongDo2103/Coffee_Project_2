@@ -927,9 +927,9 @@ export function StaffView() {
                   <th className="px-4 py-3 font-medium">Số điện thoại</th>
                   <th className="px-4 py-3 font-medium">Vai trò</th>
                   <th className="px-4 py-3 font-medium">Ngày vào làm</th>
-                  <th className="px-4 py-3 font-medium text-right">Lương/giờ</th>
+                  <th className="px-4 py-3 font-medium">Lương/giờ</th>
                   <th className="px-4 py-3 font-medium">Trạng thái</th>
-                  <th className="px-4 py-3 font-medium text-right">Thao tác</th>
+                  <th className="px-4 py-3 font-medium">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECEEEB]">
@@ -962,7 +962,7 @@ export function StaffView() {
                     <td className="px-4 py-3 tabular-nums text-[#5A645E]">
                       {formatDateHCM(acc.start_date)}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums text-[#1E2521]">
+                    <td className="px-4 py-3 font-medium tabular-nums text-[#1E2521]">
                       {acc.role === 'owner' ? '-' : formatVND(acc.hourly_rate_vnd)}
                     </td>
                     <td className="px-4 py-3">
@@ -983,7 +983,7 @@ export function StaffView() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
