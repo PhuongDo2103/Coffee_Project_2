@@ -97,7 +97,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
           className="block rounded-lg"
         >
           <span className="block font-display text-[21px] font-semibold tracking-[-0.01em] text-white leading-tight truncate">
-            Cà Phê Học Bài
+            The Cúc Cu
           </span>
           <span className="block text-[11px] font-medium text-[#B3C8BC] mt-1">
             Vận hành quầy
@@ -299,7 +299,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <span className="font-display text-sm font-semibold text-white shrink-0">
-            Cà Phê Học Bài
+            The Cúc Cu
           </span>
         </header>
 
