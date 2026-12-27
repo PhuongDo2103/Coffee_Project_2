@@ -386,7 +386,7 @@ export function SystemResetModal({
             <div className="pt-2 border-t border-[#ECEEE9]">
               <dt className="font-semibold text-[#1F4A35] mb-1">Được giữ nguyên</dt>
               <dd className="text-[#3F4843]">
-                Tài khoản Chủ quán, danh sách thẻ bàn, 3 gói giá, thông tin quán, mã QR chấm công, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
+                Tài khoản Chủ quán, danh sách thẻ bàn, 3 gói giá, thông tin quán, Reset Key, nhật ký bảo mật Reset và toàn bộ bản sao lưu.
               </dd>
             </div>
           </dl>
