@@ -1136,7 +1136,7 @@ export function StaffView() {
                       <th className="px-4 py-3 font-medium">Giờ làm việc</th>
                       <th className="px-4 py-3 font-medium">Trạng thái</th>
                       <th className="px-4 py-3 font-medium">Ghi chú</th>
-                      <th className="px-4 py-3 font-medium text-right">Thao tác</th>
+                      <th className="px-4 py-3 font-medium">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ECEEEB]">
@@ -1171,7 +1171,7 @@ export function StaffView() {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             {(row.check_in_photo_url || row.check_out_photo_url) && (
                               <button
@@ -1354,7 +1354,7 @@ export function StaffView() {
                       <th className="px-4 py-3 font-medium">Tổng tiền công</th>
                       <th className="px-4 py-3 font-medium">Trạng thái</th>
                       <th className="px-4 py-3 font-medium">Ngày thanh toán</th>
-                      <th className="px-4 py-3 font-medium text-right">Thao tác</th>
+                      <th className="px-4 py-3 font-medium">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ECEEEB]">
@@ -1414,7 +1414,7 @@ export function StaffView() {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             {row.status === 'unconfirmed' && (
                               <>
