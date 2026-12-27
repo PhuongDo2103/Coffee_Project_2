@@ -128,7 +128,7 @@ export function StaffLoginScreen({
                 aria-hidden="true"
               />
               <span className="font-display text-[19px] font-semibold tracking-[-0.01em] text-[#FAF9F5]">
-                Cà Phê Học Bài
+                The Cúc Cu
               </span>
             </div>
 
