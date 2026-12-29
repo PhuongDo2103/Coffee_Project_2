@@ -5320,19 +5320,7 @@ BEGIN
       AND warned_at IS NULL
       AND expires_at > v_now
       AND expires_at <= (v_now + make_interval(mins => v_warn_mins))
-    RETURNING id, session_code, mica_code
-  ),
-  logged AS (
-    INSERT INTO public.audit_logs (action, entity_id, actor_id, actor_name, detail, created_at)
-    SELECT
-      'warning_triggered',
-      id,
-      'system',
-      'Hệ thống tự động',
-      'Cảnh báo sắp hết giờ (<=' || v_warn_mins || ' phút) cho Thẻ ' || mica_code || ' (' || session_code || ')',
-      v_now
-    FROM warned_rows
-    RETURNING entity_id
+    RETURNING mica_code
   )
   SELECT COALESCE(array_agg(mica_code ORDER BY mica_code), ARRAY[]::TEXT[])
   INTO v_warned_micas
