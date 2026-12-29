@@ -8,9 +8,16 @@ interface MicaStatsProps {
   active: number;
   available: number;
   warningCount: number;
+  overdueCount?: number;
 }
 
-export function MicaStats({ total, active, available, warningCount }: MicaStatsProps) {
+export function MicaStats({
+  total,
+  active,
+  available,
+  warningCount,
+  overdueCount = 0,
+}: MicaStatsProps) {
   const occupancyPct = Math.round((active / Math.max(1, total)) * 100);
 
   return (
@@ -43,7 +50,11 @@ export function MicaStats({ total, active, available, warningCount }: MicaStatsP
       <div className="col-span-2 sm:col-span-1 order-first sm:order-none rounded-xl bg-white border border-[#DCDCD3] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between min-h-[88px] sm:min-h-[96px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-semibold text-[#1E2521]">Đang sử dụng</span>
-          {warningCount > 0 ? (
+          {overdueCount > 0 ? (
+            <span className="inline-flex items-center rounded-md bg-[#FDF0F0] border border-[#E5B8B8] px-2 py-0.5 text-xs font-semibold text-[#B02A2A] tabular-nums whitespace-nowrap">
+              {overdueCount} quá giờ
+            </span>
+          ) : warningCount > 0 ? (
             <span className="inline-flex items-center rounded-md bg-[#FEF4DF] border border-[#EAC682] px-2 py-0.5 text-xs font-semibold text-[#8E4906] tabular-nums whitespace-nowrap">
               {warningCount} sắp hết giờ
             </span>

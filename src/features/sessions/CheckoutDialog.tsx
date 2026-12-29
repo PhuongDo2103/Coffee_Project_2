@@ -65,8 +65,11 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
 
   const pkg = SERVICE_PACKAGES[session.current_package_code];
   const elapsedMs = Math.max(0, nowMs - Date.parse(session.started_at));
-  const remainingMs = Math.max(0, Date.parse(session.expires_at) - nowMs);
-  const hasRemainingTime = remainingMs > 60_000;
+  const rawRemainingMs = Date.parse(session.expires_at) - nowMs;
+  const remainingMs = Math.max(0, rawRemainingMs);
+  const overdueMs = Math.max(0, -rawRemainingMs);
+  const isOverdue = rawRemainingMs <= 0;
+  const hasRemainingTime = rawRemainingMs > 60_000;
 
   const handleConfirmCheckout = async () => {
     setErrorMsg(null);
@@ -98,7 +101,9 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
       subtitle={
         step === 'success'
           ? undefined
-          : 'Xác nhận kết thúc lượt sử dụng cho khách.'
+          : isOverdue
+            ? 'Xác nhận đã thu lại thẻ vật lý và kết thúc lượt quá giờ.'
+            : 'Xác nhận kết thúc lượt sử dụng cho khách.'
       }
       hideHeader={step === 'success'}
       maxWidthClass="sm:max-w-md"
@@ -165,13 +170,22 @@ export function CheckoutDialog({ mica, onClose }: CheckoutDialogProps) {
                   {formatDuration(elapsedMs)}
                 </span>
               </div>
-              {hasRemainingTime && (
+              {isOverdue ? (
                 <div className="flex justify-between items-baseline text-xs pt-0.5">
-                  <span className="text-[#626B66]">Thời gian còn lại</span>
-                  <span className="font-semibold text-[#9A5008] tabular-nums">
-                    {formatRemainingLabel(remainingMs)}
+                  <span className="text-[#B02A2A] font-medium">Đã quá giờ</span>
+                  <span className="font-bold text-[#B02A2A] tabular-nums">
+                    {formatDuration(overdueMs)}
                   </span>
                 </div>
+              ) : (
+                hasRemainingTime && (
+                  <div className="flex justify-between items-baseline text-xs pt-0.5">
+                    <span className="text-[#626B66]">Thời gian còn lại</span>
+                    <span className="font-semibold text-[#9A5008] tabular-nums">
+                      {formatRemainingLabel(remainingMs)}
+                    </span>
+                  </div>
+                )
               )}
             </div>
 

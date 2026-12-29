@@ -21,7 +21,7 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { ErrorStateCard } from '@/components/ui/QueryStatePanel';
 
 type DashboardViewMode = 'cards' | 'history';
-type FilterTab = 'all' | 'active' | 'warning' | 'available';
+type FilterTab = 'all' | 'active' | 'overdue' | 'warning' | 'available';
 
 export function DashboardGrid() {
   const {
@@ -103,6 +103,7 @@ export function DashboardGrid() {
 
   const counts = useMemo(() => {
     let active = 0;
+    let overdue = 0;
     let warning = 0;
     let available = 0;
     for (const m of micas) {
@@ -111,10 +112,11 @@ export function DashboardGrid() {
       } else {
         active++;
         const rem = Date.parse(m.active_session.expires_at) - nowMs;
-        if (rem <= WARNING_THRESHOLD_MS) warning++;
+        if (rem <= 0) overdue++;
+        else if (rem <= WARNING_THRESHOLD_MS) warning++;
       }
     }
-    return { total: micas.length || 20, active, warning, available };
+    return { total: micas.length || 20, active, overdue, warning, available };
   }, [micas, nowMs]);
 
   const filteredMicas = useMemo(() => {
@@ -127,9 +129,14 @@ export function DashboardGrid() {
       }
       if (filter === 'available') return !m.active_session;
       if (filter === 'active') return Boolean(m.active_session);
+      if (filter === 'overdue') {
+        if (!m.active_session) return false;
+        return Date.parse(m.active_session.expires_at) - nowMs <= 0;
+      }
       if (filter === 'warning') {
         if (!m.active_session) return false;
-        return Date.parse(m.active_session.expires_at) - nowMs <= WARNING_THRESHOLD_MS;
+        const rem = Date.parse(m.active_session.expires_at) - nowMs;
+        return rem > 0 && rem <= WARNING_THRESHOLD_MS;
       }
       return true;
     });
@@ -207,6 +214,7 @@ export function DashboardGrid() {
             active={counts.active}
             available={counts.available}
             warningCount={counts.warning}
+            overdueCount={counts.overdue}
           />
 
           {/* Clean Filter & Search Row */}
@@ -219,6 +227,7 @@ export function DashboardGrid() {
               options={[
                 { id: 'all', label: `Tất cả (${counts.total})` },
                 { id: 'active', label: `Đang sử dụng (${counts.active})` },
+                { id: 'overdue', label: `Quá giờ (${counts.overdue})` },
                 { id: 'warning', label: `Sắp hết giờ (${counts.warning})` },
                 { id: 'available', label: `Còn trống (${counts.available})` },
               ]}

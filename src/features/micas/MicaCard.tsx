@@ -69,11 +69,13 @@ export function MicaCard({
   const expiresMs = Date.parse(session.expires_at);
   const totalDurationMs = Math.max(1, expiresMs - startedMs);
   const elapsedMs = Math.max(0, nowMs - startedMs);
-  const remainingMs = Math.max(0, expiresMs - nowMs);
+  const rawRemainingMs = expiresMs - nowMs;
+  const remainingMs = Math.max(0, rawRemainingMs);
+  const overdueMs = Math.max(0, -rawRemainingMs);
   const progressPct = Math.min(100, Math.max(0, (elapsedMs / totalDurationMs) * 100));
 
-  const isWarning = remainingMs > 0 && remainingMs <= WARNING_THRESHOLD_MS;
-  const isExpired = remainingMs <= 0;
+  const isWarning = rawRemainingMs > 0 && rawRemainingMs <= WARNING_THRESHOLD_MS;
+  const isExpired = rawRemainingMs <= 0;
   const tagState: MicaTagState = isExpired
     ? 'expired'
     : isWarning
@@ -93,12 +95,12 @@ export function MicaCard({
         }
       }}
       className={cn(
-        'group rounded-xl bg-white border p-4 transition-colors duration-150 flex flex-col justify-between min-h-[192px] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315C48]',
+        'group rounded-xl border p-4 transition-colors duration-150 flex flex-col justify-between min-h-[192px] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315C48]',
         isExpired
-          ? 'border-[#DDA0A0] hover:border-[#C67B7B]'
+          ? 'bg-[#FFF9F9] border-[#E09B9B] hover:border-[#C96E6E]'
           : isWarning
-            ? 'border-[#DFB562] hover:border-[#C89635]'
-            : 'border-[#C5D6CB] hover:border-[#8DB09C]'
+            ? 'bg-white border-[#DFB562] hover:border-[#C89635]'
+            : 'bg-white border-[#C5D6CB] hover:border-[#8DB09C]'
       )}
     >
       {/* Top Row: Physical Mica standee + Title/Package + State */}
@@ -179,29 +181,46 @@ export function MicaCard({
                 isExpired ? 'text-[#B02A2A]' : 'text-[#924C06]'
               )}
             >
-              {formatRemainingLabel(remainingMs)}
+              {isExpired
+                ? `Quá giờ ${formatDuration(overdueMs)}`
+                : formatRemainingLabel(remainingMs)}
             </span>
           )}
         </div>
       </div>
 
-      {/* Bottom: Unified Action Row */}
+      {/* Bottom: State-Harmonized Action Row */}
       <div
-        className="pt-3 border-t border-[#ECEBE4] flex items-center gap-1.5"
+        className={cn(
+          'pt-3 border-t flex items-center gap-1.5',
+          isExpired ? 'border-[#F0D5D5]' : isWarning ? 'border-[#F2E3C6]' : 'border-[#ECEBE4]'
+        )}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={() => onExtend(mica)}
-          className="flex-1 h-8 rounded-md bg-[#315C48] hover:bg-[#274A39] text-white text-xs font-semibold transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+          className={cn(
+            'flex-1 h-8 rounded-md text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer',
+            isExpired
+              ? 'bg-white border border-[#E4C2C2] hover:bg-[#FDF2F2] text-[#252B28]'
+              : isWarning
+                ? 'bg-[#B86A14] hover:bg-[#9A570E] text-white'
+                : 'bg-[#315C48] hover:bg-[#274A39] text-white'
+          )}
         >
           Gia hạn
         </button>
         <button
           type="button"
           onClick={() => onCheckout(mica)}
-          className="flex-1 h-8 rounded-md bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521] text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+          className={cn(
+            'flex-1 h-8 rounded-md text-xs font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer',
+            isExpired
+              ? 'bg-[#B83232] hover:bg-[#9B2424] text-white'
+              : 'bg-[#F5F4EE] border border-[#D4D6CE] hover:bg-[#E8E7DF] text-[#1E2521]'
+          )}
         >
           Kết thúc
         </button>
