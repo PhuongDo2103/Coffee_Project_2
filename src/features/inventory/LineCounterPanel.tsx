@@ -98,16 +98,14 @@ export function LineCounterPanel({ canInOut }: LineCounterPanelProps) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canInOut && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setRefillOpen(true)}
-            >
-              <ArrowRightLeft className="h-4 w-4" />
-              Xuất ra quầy line
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setRefillOpen(true)}
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Xuất ra quầy line
+          </Button>
           <Button
             variant="primary"
             size="sm"

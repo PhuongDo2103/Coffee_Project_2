@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth, requireWarehouseInOutError } from '@/lib/auth/serverAuth';
+import { requireAuth } from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 
@@ -20,8 +20,6 @@ const refillSchema = z.object({
 export async function POST(request: Request) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
-  const roleErr = requireWarehouseInOutError(auth.user);
-  if (roleErr) return roleErr;
 
   try {
     const body = refillSchema.parse(await request.json());
