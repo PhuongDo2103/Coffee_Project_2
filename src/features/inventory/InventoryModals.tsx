@@ -1160,7 +1160,7 @@ export function CreateStocktakeModal({
                         return (
                           <option key={item.id} value={item.id} disabled={takenElsewhere}>
                             {item.name} ({item.current_stock} {item.unit})
-                            {takenElsewhere ? ' — Đã chọn' : ''}
+                            {takenElsewhere ? ' - Đã chọn' : ''}
                           </option>
                         );
                       })}
@@ -1537,7 +1537,7 @@ export function ReviewStocktakeModal({
             className="rounded-xl bg-[#FDECEC] border border-[#F5C2C2] p-3.5 space-y-2 text-xs text-[#8C1D1D]"
           >
             <p className="font-semibold text-[#7A1818]">
-              Tồn kho đã thay đổi ở {conflictedLines.length} nguyên liệu — Chưa thể duyệt
+              Tồn kho đã thay đổi ở {conflictedLines.length} nguyên liệu - Chưa thể duyệt
             </p>
             <ul className="list-disc pl-4 space-y-1 tabular-nums">
               {conflictedLines.map(({ item, liveStock }) => (

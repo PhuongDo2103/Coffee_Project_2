@@ -902,7 +902,7 @@ export function InventoryView() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[#5A645E] tabular-nums">
-                        Người kiểm kê: {k.created_by_name} — {formatDateTimeHCM(k.occurred_at)}
+                        Người kiểm kê: {k.created_by_name} - {formatDateTimeHCM(k.occurred_at)}
                       </p>
                     </div>
 
@@ -984,7 +984,7 @@ export function InventoryView() {
                   {k.reviewed_by_name && (
                     <p className="text-xs text-[#5A645E] pt-2 border-t border-[#F0EFEA] tabular-nums">
                       {k.status === 'approved' ? 'Người duyệt:' : 'Người từ chối:'}{' '}
-                      <strong>{k.reviewed_by_name}</strong> —{' '}
+                      <strong>{k.reviewed_by_name}</strong> -{' '}
                       {k.reviewed_at ? formatDateTimeHCM(k.reviewed_at) : '-'}
                       {k.review_note ? ` (${k.review_note})` : ''}
                     </p>
