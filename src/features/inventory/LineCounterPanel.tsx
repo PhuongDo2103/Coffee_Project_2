@@ -295,7 +295,7 @@ export function LineCounterPanel({ canInOut }: LineCounterPanelProps) {
                       <span className="text-xs font-normal text-[#4A544E]">({row.unit})</span>
                     </div>
                     <div className="text-xs text-[#4A544E]">
-                      {formatDateKeyVN(row.count_date)} - {row.counted_by_name}
+                      {formatDateKeyVN(row.count_date)} - {row.note ? row.note : row.counted_by_name}
                     </div>
                   </div>
                   <span className="shrink-0 font-semibold text-sm text-[#315C48] tabular-nums">
@@ -322,7 +322,7 @@ export function LineCounterPanel({ canInOut }: LineCounterPanelProps) {
                 <th className="px-4 py-2.5 text-left">Châm thêm</th>
                 <th className="px-4 py-2.5 text-left">Còn lại</th>
                 <th className="px-4 py-2.5 text-left">Đã dùng</th>
-                <th className="px-4 py-2.5 text-left">Người chốt</th>
+                <th className="px-4 py-2.5 text-left">Người chốt / Ca</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFEFEA]">
@@ -355,7 +355,7 @@ export function LineCounterPanel({ canInOut }: LineCounterPanelProps) {
                       {formatQty(row.consumed_qty)}
                     </td>
                     <td className="px-4 py-2.5 text-left text-[#4A544E]">
-                      {row.counted_by_name}
+                      <div>{row.note ? row.note : row.counted_by_name}</div>
                     </td>
                   </tr>
                 ))
@@ -417,6 +417,8 @@ function RefillLineModal({
   const [rows, setRows] = useState<Array<{ ingredient_id: string; quantity: string }>>([
     { ingredient_id: items[0]?.ingredient_id ?? '', quantity: '' },
   ]);
+  const [staffName, setStaffName] = useState('');
+  const [shiftLabel, setShiftLabel] = useState<'Ca sáng' | 'Ca tối'>('Ca sáng');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -456,11 +458,18 @@ function RefillLineModal({
       }
     }
 
+    if (!staffName.trim()) {
+      setError('Vui lòng nhập tên nhân viên thực hiện.');
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const metaNote = `NV: ${staffName.trim()} - ${shiftLabel}`;
+      const finalNote = note.trim() ? `${metaNote} | ${note.trim()}` : metaNote;
       await operationsRepository.refillLineFromWarehouse({
         items: parsed,
-        note: note.trim() || undefined,
+        note: finalNote,
         idempotency_key: idempotencyKey,
       });
       onSuccess();
@@ -557,9 +566,45 @@ function RefillLineModal({
           Thêm món khác
         </button>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-[#4A544E] mb-1">
+              Tên nhân viên <span className="text-[#B02A2A]">*</span>
+            </label>
+            <input
+              type="text"
+              value={staffName}
+              onChange={(e) => setStaffName(e.target.value)}
+              placeholder="VD: Lan, Minh..."
+              className="w-full rounded-lg border border-[#DCDCD3] bg-white px-3 py-2 text-sm text-[#1E2521]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4A544E] mb-1">
+              Ca làm <span className="text-[#B02A2A]">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['Ca sáng', 'Ca tối'] as const).map((shift) => (
+                <button
+                  key={shift}
+                  type="button"
+                  onClick={() => setShiftLabel(shift)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium cursor-pointer transition-colors ${
+                    shiftLabel === shift
+                      ? 'border-[#315C48] bg-[#315C48] text-white'
+                      : 'border-[#DCDCD3] bg-white text-[#4A544E] hover:bg-[#F7F7F4]'
+                  }`}
+                >
+                  {shift}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-medium text-[#4A544E] mb-1">
-            Ghi chú (không bắt buộc)
+            Ghi chú thêm (không bắt buộc)
           </label>
           <input
             type="text"
@@ -613,6 +658,8 @@ function DailyCountModal({
     }
     return init;
   });
+  const [staffName, setStaffName] = useState('');
+  const [shiftLabel, setShiftLabel] = useState<'Ca sáng' | 'Ca tối'>('Ca tối');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -645,12 +692,19 @@ function DailyCountModal({
       return;
     }
 
+    if (!staffName.trim()) {
+      setError('Vui lòng nhập tên nhân viên chốt cuối ngày.');
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const metaNote = `NV: ${staffName.trim()} - ${shiftLabel}`;
+      const finalNote = note.trim() ? `${metaNote} | ${note.trim()}` : metaNote;
       await operationsRepository.submitLineDailyCount({
         count_date: todayKey,
         items: payload,
-        note: note.trim() || undefined,
+        note: finalNote,
       });
       onSuccess();
     } catch (err) {
@@ -745,9 +799,45 @@ function DailyCountModal({
           </table>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-[#4A544E] mb-1">
+              Tên nhân viên <span className="text-[#B02A2A]">*</span>
+            </label>
+            <input
+              type="text"
+              value={staffName}
+              onChange={(e) => setStaffName(e.target.value)}
+              placeholder="VD: Lan, Minh..."
+              className="w-full rounded-lg border border-[#DCDCD3] bg-white px-3 py-2 text-sm text-[#1E2521]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4A544E] mb-1">
+              Ca làm <span className="text-[#B02A2A]">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['Ca sáng', 'Ca tối'] as const).map((shift) => (
+                <button
+                  key={shift}
+                  type="button"
+                  onClick={() => setShiftLabel(shift)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium cursor-pointer transition-colors ${
+                    shiftLabel === shift
+                      ? 'border-[#315C48] bg-[#315C48] text-white'
+                      : 'border-[#DCDCD3] bg-white text-[#4A544E] hover:bg-[#F7F7F4]'
+                  }`}
+                >
+                  {shift}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-medium text-[#4A544E] mb-1">
-            Ghi chú (không bắt buộc)
+            Ghi chú thêm (không bắt buộc)
           </label>
           <input
             type="text"
