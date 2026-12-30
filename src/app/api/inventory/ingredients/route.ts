@@ -17,6 +17,7 @@ const createIngredientSchema = z.object({
   unit: z.string().trim().min(1, 'Đơn vị tính không được để trống.'),
   min_stock: z.number().min(0, 'Ngưỡng tồn tối thiểu không được âm.'),
   initial_stock: z.number().min(0, 'Tồn ban đầu không được âm.').optional(),
+  is_line_item: z.boolean().optional(),
 });
 
 const patchIngredientSchema = z.discriminatedUnion('action', [
@@ -27,6 +28,7 @@ const patchIngredientSchema = z.discriminatedUnion('action', [
     category: z.string().trim().min(1).optional(),
     unit: z.string().trim().min(1).optional(),
     min_stock: z.number().min(0).optional(),
+    is_line_item: z.boolean().optional(),
   }),
   z.object({
     action: z.literal('toggle_status'),
@@ -47,7 +49,7 @@ export async function GET(request: Request) {
     let query = supabase
       .from('ingredients')
       .select(
-        'id, code, name, category, unit, current_stock, min_stock, status, last_unit_cost_vnd, created_at, updated_at'
+        'id, code, name, category, unit, current_stock, min_stock, is_line_item, status, last_unit_cost_vnd, created_at, updated_at'
       )
       .order('name', { ascending: true });
 
@@ -116,6 +118,7 @@ export async function POST(request: Request) {
         unit: body.unit,
         current_stock: initQty,
         min_stock: roundQty(body.min_stock),
+        is_line_item: Boolean(body.is_line_item),
         status: 'active',
         last_unit_cost_vnd: null,
       })
@@ -202,6 +205,7 @@ export async function PATCH(request: Request) {
     if (body.category !== undefined) patch.category = body.category;
     if (body.unit !== undefined) patch.unit = body.unit;
     if (body.min_stock !== undefined) patch.min_stock = roundQty(body.min_stock);
+    if (body.is_line_item !== undefined) patch.is_line_item = body.is_line_item;
 
     const { data, error } = await supabase
       .from('ingredients')

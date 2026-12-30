@@ -36,8 +36,9 @@ import {
   StockInModal,
   StockOutModal,
 } from './InventoryModals';
+import { LineCounterPanel } from './LineCounterPanel';
 
-type InventoryTab = 'stock' | 'stock_in' | 'stock_out' | 'stocktake' | 'summary';
+type InventoryTab = 'stock' | 'line' | 'stock_in' | 'stock_out' | 'stocktake' | 'summary';
 
 function StockStatePill({ state }: { state: StockAlertState }) {
   if (state === 'out_of_stock') {
@@ -253,6 +254,7 @@ export function InventoryView() {
   const tabOptions = useMemo(() => {
     const base: Array<{ id: InventoryTab; label: string }> = [
       { id: 'stock', label: `Tồn kho hiện tại (${kpis.activeCount})` },
+      { id: 'line', label: 'Quầy line' },
     ];
     if (canInOut) {
       base.push(
@@ -479,6 +481,11 @@ export function InventoryView() {
           options={tabOptions}
         />
       </div>
+      )}
+
+      {/* TAB 2: QUẦY LINE TỰ PHỤC VỤ */}
+      {!coreInventoryLoading && !coreInventoryError && tab === 'line' && (
+        <LineCounterPanel canInOut={canInOut} />
       )}
 
       {/* TAB 1: STOCK & INGREDIENT CATALOG */}

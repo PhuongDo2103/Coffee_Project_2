@@ -58,6 +58,7 @@ export function IngredientFormModal({
   const [customUnit, setCustomUnit] = useState('');
   const [minStock, setMinStock] = useState('2');
   const [initialStock, setInitialStock] = useState('0');
+  const [isLineItem, setIsLineItem] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const { showToast } = useToast();
@@ -79,6 +80,7 @@ export function IngredientFormModal({
 
       setMinStock(String(editing.min_stock));
       setInitialStock(String(editing.current_stock));
+      setIsLineItem(Boolean(editing.is_line_item));
     } else {
       setName('');
       setCategory(DEFAULT_INGREDIENT_CATEGORIES[0]);
@@ -87,6 +89,7 @@ export function IngredientFormModal({
       setCustomUnit('');
       setMinStock('2');
       setInitialStock('0');
+      setIsLineItem(false);
     }
   }, [open, editing]);
 
@@ -114,6 +117,7 @@ export function IngredientFormModal({
           category: resolvedCategory,
           unit: resolvedUnit,
           min_stock: parsedMin,
+          is_line_item: isLineItem,
         });
         showToast({ kind: 'success', title: `Đã cập nhật "${name.trim()}"` });
       } else {
@@ -128,6 +132,7 @@ export function IngredientFormModal({
           unit: resolvedUnit,
           min_stock: parsedMin,
           initial_stock: parsedInit,
+          is_line_item: isLineItem,
         });
         showToast({ kind: 'success', title: `Đã thêm nguyên liệu "${name.trim()}"` });
       }
@@ -268,6 +273,21 @@ export function IngredientFormModal({
             </div>
           )}
         </div>
+
+        <label className="flex items-start gap-2.5 rounded-lg border border-[#E4E6E1] bg-[#F7F7F4] px-3 py-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isLineItem}
+            onChange={(e) => setIsLineItem(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-[#CBD2CC] text-[#315C48] focus:ring-[#315C48]"
+          />
+          <div>
+            <div className="text-sm font-medium text-[#1E2521]">Món trên quầy line</div>
+            <div className="text-xs text-[#4A544E]">
+              Tick chọn nếu món này đặt trên quầy buffet tự phục vụ để theo dõi ở tab Quầy line.
+            </div>
+          </div>
+        </label>
 
         {errorMsg && (
           <div
@@ -558,6 +578,7 @@ export function StockInModal({
             {formatVND(grandTotal)}
           </span>
         </div>
+
 
         {errorMsg && (
           <div
@@ -1311,6 +1332,7 @@ export function CreateStocktakeModal({
           )}
         </div>
 
+
         {errorMsg && (
           <div
             role="alert"
@@ -1681,6 +1703,7 @@ export function ReviewStocktakeModal({
             className="w-full h-10 rounded-md border border-[#D4D9D3] bg-white px-3 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:outline-none"
           />
         </div>
+
 
         {errorMsg && (
           <div

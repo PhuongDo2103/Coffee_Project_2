@@ -66,11 +66,71 @@ export interface Ingredient {
   category: string;
   unit: string;
   current_stock: number;
+  line_stock?: number;
+  is_line_item?: boolean;
   min_stock: number;
   status: IngredientStatus;
   last_unit_cost_vnd: number | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface LineRefillRecord {
+  id: string;
+  refill_date: string; // YYYY-MM-DD
+  ingredient_id: string;
+  ingredient_name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  stock_out_voucher_id: string | null;
+  stock_out_code: string | null;
+  actor_id: string;
+  actor_name: string;
+  note: string | null;
+  occurred_at: string;
+}
+
+export interface LineDailyCountRecord {
+  id: string;
+  count_date: string; // YYYY-MM-DD
+  ingredient_id: string;
+  ingredient_name: string;
+  category: string;
+  unit: string;
+  opening_stock: number;
+  refilled_qty: number;
+  closing_stock: number;
+  consumed_qty: number;
+  counted_by_id: string;
+  counted_by_name: string;
+  note: string | null;
+  counted_at: string;
+  updated_at: string;
+}
+
+export interface LineCurrentItem {
+  ingredient_id: string;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  warehouse_stock: number;
+  line_stock: number;
+  opening_today: number;
+  refilled_today: number;
+  consumed_today: number | null;
+  counted_today: boolean;
+  last_closing_today: number | null;
+}
+
+export interface LineCounterData {
+  today: string;
+  from: string;
+  to: string;
+  items: LineCurrentItem[];
+  refills: LineRefillRecord[];
+  daily_counts: LineDailyCountRecord[];
 }
 
 export type StockMovementType =

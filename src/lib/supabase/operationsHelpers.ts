@@ -30,6 +30,7 @@ export function mapIngredientRow(r: Record<string, unknown>): Ingredient {
     category: String(r.category),
     unit: String(r.unit),
     current_stock: roundQty(Number(r.current_stock ?? 0)),
+    is_line_item: Boolean(r.is_line_item),
     min_stock: roundQty(Number(r.min_stock ?? 0)),
     status: (r.status === 'inactive' ? 'inactive' : 'active') as Ingredient['status'],
     last_unit_cost_vnd:

@@ -4,6 +4,7 @@ import {
   Ingredient,
   InventoryReportData,
   InventoryReportFilter,
+  LineCounterData,
   PayrollRecord,
   PublicUser,
   ShopQrToken,
@@ -86,6 +87,7 @@ export const operationsRepository = {
     unit: string;
     min_stock: number;
     initial_stock?: number;
+    is_line_item?: boolean;
   }): Promise<Ingredient> {
     const res = await opsFetch<{ ingredient: Ingredient }>(
       '/api/inventory/ingredients',
@@ -100,6 +102,7 @@ export const operationsRepository = {
     category?: string;
     unit?: string;
     min_stock?: number;
+    is_line_item?: boolean;
   }): Promise<Ingredient> {
     const res = await opsFetch<{ ingredient: Ingredient }>(
       '/api/inventory/ingredients',
@@ -249,6 +252,33 @@ export const operationsRepository = {
       `/api/inventory/report?${qs.toString()}`
     );
     return res.report;
+  },
+
+  async getLineCounterData(from: string, to: string): Promise<LineCounterData> {
+    const qs = new URLSearchParams({ from, to });
+    return opsFetch<LineCounterData>(`/api/inventory/line?${qs.toString()}`);
+  },
+
+  async refillLineFromWarehouse(input: {
+    items: Array<{ ingredient_id: string; quantity: number }>;
+    note?: string;
+    idempotency_key?: string;
+  }): Promise<{ replayed: boolean }> {
+    return opsFetch<{ replayed: boolean }>('/api/inventory/line/refill', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async submitLineDailyCount(input: {
+    count_date?: string;
+    items: Array<{ ingredient_id: string; closing_stock: number }>;
+    note?: string;
+  }): Promise<{ count_date: string }> {
+    return opsFetch<{ count_date: string }>('/api/inventory/line/count', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   },
 
   // ---- STAFF, QR ATTENDANCE & PAYROLL ----
