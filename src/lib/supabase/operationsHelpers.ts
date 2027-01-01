@@ -17,6 +17,7 @@ import {
 } from '@/types/operations';
 import { getStockAlertState, roundQty } from '@/lib/constants';
 import {
+  getDaysInMonth,
   getHCMDateKey,
   getHCMDayRangeExclusive,
   getHCMMonthRangeExclusive,
@@ -338,6 +339,129 @@ export function resolveEffectiveHourlyRate(params: {
 
   if (history.length > 0) return history[0].hourly_rate_vnd;
   return params.employee.hourly_rate_vnd;
+}
+
+/**
+ * Exact payroll cost calculator shared by /api/reports/profit and reconciliation tests.
+ * - Uses frozen hourly_rate_vnd from confirmed/paid payroll_records when available.
+ * - Otherwise resolves historical rate via resolveEffectiveHourlyRate() + hourly_rate_history.
+ * - Aggregates minutes per (employee_id, YYYY-MM) before multiplying & rounding once (matches Bảng lương to the exact dong).
+ * - Only applies monthly adjustment_minutes when [from, to] covers the full month or month-to-date (up to todayKey).
+ */
+export function computePayrollCostForRange(params: {
+  from: string; // YYYY-MM-DD
+  to: string; // YYYY-MM-DD
+  todayKey?: string; // YYYY-MM-DD (defaults to HCM today)
+  employees: Array<{ id: string; hourly_rate_vnd: number }>;
+  attendance: Array<{
+    employee_id: string;
+    work_date: string; // YYYY-MM-DD
+    actual_work_minutes: number | null;
+    status: string;
+  }>;
+  rateHistory: HourlyRateHistory[];
+  payrollRecords: Array<{
+    employee_id: string;
+    period_month: string; // YYYY-MM
+    hourly_rate_vnd: number;
+    adjustment_minutes?: number | null;
+    total_pay_vnd?: number | null;
+    status?: string | null;
+  }>;
+}): number {
+  const todayKey = params.todayKey ?? getHCMDateKey(new Date());
+  const empMap = new Map(params.employees.map((e) => [e.id, e]));
+
+  // Group completed shifts by (employee_id, period_month)
+  const minutesByKey = new Map<string, number>();
+  const monthsSeen = new Set<string>();
+  const empsByMonth = new Map<string, Set<string>>();
+
+  for (const shift of params.attendance) {
+    if (shift.status !== 'completed' && shift.status !== 'resolved') continue;
+    if (shift.work_date < params.from || shift.work_date > params.to) continue;
+    const mins = Number(shift.actual_work_minutes) || 0;
+    if (mins <= 0) continue;
+    const month = shift.work_date.slice(0, 7);
+    const key = `${shift.employee_id}::${month}`;
+    minutesByKey.set(key, (minutesByKey.get(key) ?? 0) + mins);
+    monthsSeen.add(month);
+    const set = empsByMonth.get(month) ?? new Set<string>();
+    set.add(shift.employee_id);
+    empsByMonth.set(month, set);
+  }
+
+  const storedMap = new Map<string, (typeof params.payrollRecords)[number]>();
+  for (const rec of params.payrollRecords) {
+    const key = `${rec.employee_id}::${rec.period_month}`;
+    storedMap.set(key, rec);
+    if (rec.period_month >= params.from.slice(0, 7) && rec.period_month <= params.to.slice(0, 7)) {
+      monthsSeen.add(rec.period_month);
+      const set = empsByMonth.get(rec.period_month) ?? new Set<string>();
+      set.add(rec.employee_id);
+      empsByMonth.set(rec.period_month, set);
+    }
+  }
+
+  const coversMonthForAdjustment = (month: string): boolean => {
+    const [yStr, mStr] = month.split('-');
+    const year = Number(yStr);
+    const m = Number(mStr);
+    if (!Number.isFinite(year) || !Number.isFinite(m) || m < 1 || m > 12) return false;
+    const monthStart = `${month}-01`;
+    const lastDay = String(getDaysInMonth(year, m)).padStart(2, '0');
+    const monthEnd = `${month}-${lastDay}`;
+    const startsAtBeginning = params.from <= monthStart;
+    if (!startsAtBeginning) return false;
+    // Full month OR current month-to-date
+    return params.to >= monthEnd || (month === todayKey.slice(0, 7) && params.to >= todayKey);
+  };
+
+  let totalCost = 0;
+
+  for (const month of monthsSeen) {
+    const empIds = empsByMonth.get(month);
+    if (!empIds) continue;
+    const includeAdjustment = coversMonthForAdjustment(month);
+
+    for (const empId of empIds) {
+      const key = `${empId}::${month}`;
+      const stored = storedMap.get(key);
+      const shiftMins = minutesByKey.get(key) ?? 0;
+      const isFrozen = stored && (stored.status === 'confirmed' || stored.status === 'paid');
+
+      // When viewing a full/month-to-date period and payroll is confirmed/paid, match the frozen snapshot exactly
+      if (includeAdjustment && isFrozen && stored.total_pay_vnd !== null && stored.total_pay_vnd !== undefined) {
+        totalCost += Math.max(0, Number(stored.total_pay_vnd) || 0);
+        continue;
+      }
+
+      // Resolve effective hourly rate: frozen snapshot -> hourly_rate_history -> current account rate
+      let rate = 0;
+      if (isFrozen && Number(stored.hourly_rate_vnd) > 0) {
+        rate = Number(stored.hourly_rate_vnd);
+      } else {
+        const emp = empMap.get(empId);
+        if (emp) {
+          rate = resolveEffectiveHourlyRate({
+            employee: emp as PublicUser,
+            periodMonth: month,
+            rateHistory: params.rateHistory,
+          });
+        } else if (stored && Number(stored.hourly_rate_vnd) > 0) {
+          rate = Number(stored.hourly_rate_vnd);
+        }
+      }
+
+      const adjMins = includeAdjustment ? Number(stored?.adjustment_minutes ?? 0) : 0;
+      const effectiveMins = Math.max(0, shiftMins + adjMins);
+      if (effectiveMins > 0 && rate > 0) {
+        totalCost += Math.round((effectiveMins / 60) * rate);
+      }
+    }
+  }
+
+  return Math.max(0, totalCost);
 }
 
 export function computePayrollForPeriod(params: {

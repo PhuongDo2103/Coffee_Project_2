@@ -40,10 +40,10 @@ function safeDate(dateKey: string): string {
 
 export async function buildProfitWorkbook(input: ProfitExportInput): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Cà Phê Học Bài';
+  wb.creator = 'The Cúc Cu';
   wb.created = input.generatedAtIso ? new Date(input.generatedAtIso) : new Date();
 
-  const rangeText = `${safeDate(input.from)} – ${safeDate(input.to)}`;
+  const rangeText = `${safeDate(input.from)} - ${safeDate(input.to)}`;
   const generatedText = formatExcelDateTimeHCM(
     input.generatedAtIso ?? new Date().toISOString()
   );
@@ -60,7 +60,7 @@ export async function buildProfitWorkbook(input: ProfitExportInput): Promise<Exc
 
   ws1.mergeCells('A1:C1');
   const titleCell = ws1.getCell('A1');
-  titleCell.value = 'CÀ PHÊ HỌC BÀI — BÁO CÁO CHI PHÍ & LỢI NHUẬN';
+  titleCell.value = 'THE CÚC CU - BÁO CÁO CHI PHÍ & LỢI NHUẬN';
   titleCell.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
   titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF244736' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -87,7 +87,7 @@ export async function buildProfitWorkbook(input: ProfitExportInput): Promise<Exc
   const summaryRows: Array<[string, number, string, boolean?]> = [
     ['Tổng tiền đã thu', input.gross_revenue_vnd, 'Tổng thu các giao dịch thanh toán'],
     ['Tổng tiền hoàn', input.refunds_vnd, 'Các lượt hủy / hoàn tiền trong kỳ'],
-    ['Doanh thu thực tế', input.net_revenue_vnd, 'Tổng tiền đã thu − Tổng tiền hoàn', true],
+    ['Doanh thu thực tế', input.net_revenue_vnd, 'Tổng tiền đã thu - Tổng tiền hoàn', true],
     ['Chi phí nguyên liệu', input.ingredient_cost_vnd, 'Tổng tiền các phiếu nhập kho trong kỳ'],
     ['Chi phí lương nhân viên', input.payroll_cost_vnd, 'Tổng tiền công các ca làm hoàn thành'],
     ['Chi phí vận hành khác', input.other_expenses_vnd, `${input.expenses.length} khoản chi đã ghi nhận`],
@@ -95,7 +95,7 @@ export async function buildProfitWorkbook(input: ProfitExportInput): Promise<Exc
     [
       'Lợi nhuận ước tính',
       input.estimated_profit_vnd,
-      'Doanh thu thực tế − Tổng chi phí',
+      'Doanh thu thực tế - Tổng chi phí',
       true,
     ],
   ];
@@ -216,7 +216,7 @@ export async function exportProfitExcel(input: ProfitExportInput): Promise<void>
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `CaPheHocBai_LoiNhuan_${input.from}_den_${input.to}.xlsx`;
+  link.download = `TheCucCu_LoiNhuan_${input.from}_den_${input.to}.xlsx`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

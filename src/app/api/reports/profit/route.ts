@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireOwner } from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
+import { computePayrollCostForRange } from '@/lib/supabase/operationsHelpers';
+import { HourlyRateHistory } from '@/types/operations';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
 
     const supabase = getSupabaseAdmin();
 
-    const [txRes, refundRes, stockInRes, attendanceRes, accountsRes, expensesRes, payrollAdjRes] =
+    const [txRes, refundRes, stockInRes, attendanceRes, accountsRes, expensesRes, payrollAdjRes, rateHistoryRes] =
       await Promise.all([
         supabase
           .from('transactions')
@@ -51,7 +53,7 @@ export async function GET(request: Request) {
           .lte('occurred_at', endIso),
         supabase
           .from('attendance_records')
-          .select('employee_id, actual_work_minutes, status')
+          .select('employee_id, work_date, actual_work_minutes, status')
           .in('status', ['completed', 'resolved'])
           .gte('work_date', from)
           .lte('work_date', to),
@@ -66,9 +68,12 @@ export async function GET(request: Request) {
           .order('expense_date', { ascending: false }),
         supabase
           .from('payroll_records')
-          .select('employee_id, hourly_rate_vnd, adjustment_minutes, period_month')
+          .select('employee_id, hourly_rate_vnd, adjustment_minutes, total_pay_vnd, status, period_month')
           .gte('period_month', from.slice(0, 7))
           .lte('period_month', to.slice(0, 7)),
+        supabase
+          .from('hourly_rate_history')
+          .select('id, employee_id, hourly_rate_vnd, effective_from, changed_by_name'),
       ]);
 
     if (txRes.error) return jsonError(txRes.error, 'Không thể tổng hợp doanh thu.', 500);
@@ -99,28 +104,51 @@ export async function GET(request: Request) {
       0
     );
 
-    const rateByEmp = new Map<string, number>();
-    for (const acc of accountsRes.data ?? []) {
-      rateByEmp.set(String(acc.id), Number(acc.hourly_rate_vnd) || 0);
-    }
+    const rateHistory: HourlyRateHistory[] =
+      !rateHistoryRes.error && rateHistoryRes.data
+        ? rateHistoryRes.data.map((h) => ({
+            id: String(h.id),
+            employee_id: String(h.employee_id),
+            hourly_rate_vnd: Number(h.hourly_rate_vnd) || 0,
+            effective_from: String(h.effective_from),
+            changed_by_name: String(h.changed_by_name ?? ''),
+          }))
+        : [];
 
-    let payrollCost = 0;
-    for (const shift of attendanceRes.data ?? []) {
-      const minutes = Number(shift.actual_work_minutes) || 0;
-      const rate = rateByEmp.get(String(shift.employee_id)) ?? 0;
-      payrollCost += Math.round((minutes / 60) * rate);
-    }
-    if (!payrollAdjRes.error && payrollAdjRes.data) {
-      for (const adj of payrollAdjRes.data) {
-        const adjMins = Number(adj.adjustment_minutes) || 0;
-        if (adjMins !== 0) {
-          const rate =
-            Number(adj.hourly_rate_vnd) || rateByEmp.get(String(adj.employee_id)) || 0;
-          payrollCost += Math.round((adjMins / 60) * rate);
-        }
-      }
-    }
-    payrollCost = Math.max(0, payrollCost);
+    const payrollRecords =
+      !payrollAdjRes.error && payrollAdjRes.data
+        ? payrollAdjRes.data.map((p) => ({
+            employee_id: String(p.employee_id),
+            period_month: String(p.period_month),
+            hourly_rate_vnd: Number(p.hourly_rate_vnd) || 0,
+            adjustment_minutes: Number(p.adjustment_minutes ?? 0),
+            total_pay_vnd:
+              p.total_pay_vnd === null || p.total_pay_vnd === undefined
+                ? null
+                : Number(p.total_pay_vnd),
+            status: p.status ? String(p.status) : null,
+          }))
+        : [];
+
+    const payrollCost = computePayrollCostForRange({
+      from,
+      to,
+      employees: (accountsRes.data ?? []).map((acc) => ({
+        id: String(acc.id),
+        hourly_rate_vnd: Number(acc.hourly_rate_vnd) || 0,
+      })),
+      attendance: (attendanceRes.data ?? []).map((shift) => ({
+        employee_id: String(shift.employee_id),
+        work_date: String(shift.work_date),
+        actual_work_minutes:
+          shift.actual_work_minutes === null || shift.actual_work_minutes === undefined
+            ? null
+            : Number(shift.actual_work_minutes),
+        status: String(shift.status),
+      })),
+      rateHistory,
+      payrollRecords,
+    });
 
     const byCategoryMap = new Map<string, { category_name: string; total_vnd: number; count: number }>();
     let otherExpenses = 0;
