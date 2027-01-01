@@ -338,10 +338,16 @@ export function StockInModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string>(createVoucherIdempotencyKey('pn'));
+  const wasOpenRef = useRef(false);
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
     submittingRef.current = false;
     setIsSubmitting(false);
     idempotencyKeyRef.current = createVoucherIdempotencyKey('pn');
@@ -358,7 +364,7 @@ export function StockInModal({
         unit_price_vnd: first?.last_unit_cost_vnd ? String(first.last_unit_cost_vnd) : '0',
       },
     ]);
-  }, [open, activeIngredients]);
+  }, [open, activeIngredients, actor.full_name]);
 
   const addLine = () => {
     const first = activeIngredients[0];
@@ -636,10 +642,16 @@ export function StockOutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string>(createVoucherIdempotencyKey('px'));
+  const wasOpenRef = useRef(false);
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
     submittingRef.current = false;
     setIsSubmitting(false);
     idempotencyKeyRef.current = createVoucherIdempotencyKey('px');
@@ -908,10 +920,16 @@ export function CreateStocktakeModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string>(createVoucherIdempotencyKey('kk'));
+  const wasOpenRef = useRef(false);
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
     submittingRef.current = false;
     setIsSubmitting(false);
     idempotencyKeyRef.current = createVoucherIdempotencyKey('kk');
@@ -933,7 +951,7 @@ export function CreateStocktakeModal({
           ]
         : []
     );
-  }, [open, activeIngredients]);
+  }, [open, activeIngredients, actor.full_name]);
 
   const pickedIds = useMemo(() => new Set(lines.map((l) => l.ingredient_id)), [lines]);
 

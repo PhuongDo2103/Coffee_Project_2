@@ -164,7 +164,8 @@ describe('Cancel Stock-In Voucher (Cách 1 - Chủ quán hủy phiếu nhập)',
     expect(sql).toContain("CHECK (status IN ('confirmed', 'cancelled'))");
     expect(sql).toContain("v_actor.role <> 'owner'");
     expect(sql).toContain("v_voucher.status = 'cancelled'");
-    expect(sql).toContain('v_rec.total_qty > v_ing.current_stock');
+    expect(sql).toContain('LEAST(v_ing.current_stock, v_rec.quantity)');
+    expect(sql).toContain('GREATEST(0, round(current_stock - v_deduct, 3))');
     expect(sql).toContain("'adjust_decrease'");
     expect(sql).not.toMatch(/INSERT\s+INTO\s+public\.audit_logs/i);
     expect(sql).toContain('GRANT EXECUTE ON FUNCTION public.cancel_stock_in_voucher');
