@@ -98,14 +98,11 @@ BEGIN
     RAISE EXCEPTION 'Phiếu nhập "%" đã được hủy trước đó.', v_voucher.voucher_code;
   END IF;
 
-  -- Kiểm tra tồn kho trước (gộp theo ingredient_id, khóa theo thứ tự ID để tránh deadlock)
+  -- Khóa các nguyên liệu liên quan theo thứ tự ID để tránh deadlock
   FOR v_rec IN
-    SELECT
-      ingredient_id,
-      SUM(quantity) AS total_qty
+    SELECT DISTINCT ingredient_id
     FROM public.stock_in_items
     WHERE voucher_id = v_voucher.id
-    GROUP BY ingredient_id
     ORDER BY ingredient_id
   LOOP
     SELECT * INTO v_ing
@@ -116,14 +113,10 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Không tìm thấy nguyên liệu trong danh mục.';
     END IF;
-
-    IF v_rec.total_qty > v_ing.current_stock THEN
-      RAISE EXCEPTION 'Không thể hủy phiếu vì tồn kho "%" không đủ để trừ lại (tồn hiện tại: % %, cần trừ: % %).',
-        v_ing.name, trim_scale(v_ing.current_stock), v_ing.unit, trim_scale(v_rec.total_qty), v_ing.unit;
-    END IF;
   END LOOP;
 
-  -- Trừ lại tồn kho và ghi bút toán đối ứng vào sổ cái kho (stock_movements)
+  -- Trừ lại tồn kho (nếu kho đã xuất bớt thì đưa về 0, không chặn hủy)
+  -- và ghi đúng số lượng thực trừ vào sổ cái kho (stock_movements)
   FOR v_rec IN
     SELECT
       ingredient_id,
@@ -137,26 +130,42 @@ BEGIN
     WHERE voucher_id = v_voucher.id
     ORDER BY sort_order ASC
   LOOP
-    UPDATE public.ingredients
-    SET
-      current_stock = round(current_stock - v_rec.quantity, 3),
-      updated_at = v_now
+    SELECT * INTO v_ing
+    FROM public.ingredients
     WHERE id = v_rec.ingredient_id;
 
-    INSERT INTO public.stock_movements (
-      ingredient_id, ingredient_name, category, unit,
-      movement_type, quantity, signed_delta,
-      unit_price_vnd, total_cost_vnd,
-      reference_code, reference_id, actor_id, actor_name,
-      reason, note, occurred_at
-    )
-    VALUES (
-      v_rec.ingredient_id, v_rec.ingredient_name, v_rec.category, v_rec.unit,
-      'adjust_decrease', v_rec.quantity, -v_rec.quantity,
-      v_rec.unit_price_vnd, -v_rec.line_total_vnd,
-      'HUY-' || v_voucher.voucher_code, v_voucher.id, v_actor.id, v_actor.full_name,
-      'Hủy phiếu nhập kho', v_reason, v_now
-    );
+    DECLARE
+      v_deduct NUMERIC(14, 3) := LEAST(v_ing.current_stock, v_rec.quantity);
+    BEGIN
+      UPDATE public.ingredients
+      SET
+        current_stock = GREATEST(0, round(current_stock - v_deduct, 3)),
+        updated_at = v_now
+      WHERE id = v_rec.ingredient_id;
+
+      IF v_deduct > 0 THEN
+        INSERT INTO public.stock_movements (
+          ingredient_id, ingredient_name, category, unit,
+          movement_type, quantity, signed_delta,
+          unit_price_vnd, total_cost_vnd,
+          reference_code, reference_id, actor_id, actor_name,
+          reason, note, occurred_at
+        )
+        VALUES (
+          v_rec.ingredient_id, v_rec.ingredient_name, v_rec.category, v_rec.unit,
+          'adjust_decrease', v_deduct, -v_deduct,
+          v_rec.unit_price_vnd, -round(v_deduct * v_rec.unit_price_vnd),
+          'HUY-' || v_voucher.voucher_code, v_voucher.id, v_actor.id, v_actor.full_name,
+          'Hủy phiếu nhập kho',
+          CASE
+            WHEN v_deduct < v_rec.quantity THEN
+              v_reason || ' (đã xuất bớt, trừ thực ' || trim_scale(v_deduct) || '/' || trim_scale(v_rec.quantity) || ' ' || v_rec.unit || ')'
+            ELSE v_reason
+          END,
+          v_now
+        );
+      END IF;
+    END;
   END LOOP;
 
   -- Cập nhật trạng thái phiếu nhập sang cancelled (giữ nguyên toàn bộ dữ liệu gốc)
