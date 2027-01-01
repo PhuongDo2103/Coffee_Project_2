@@ -119,7 +119,7 @@ BEGIN
 
     IF v_rec.total_qty > v_ing.current_stock THEN
       RAISE EXCEPTION 'Không thể hủy phiếu vì tồn kho "%" không đủ để trừ lại (tồn hiện tại: % %, cần trừ: % %).',
-        v_ing.name, v_ing.current_stock, v_ing.unit, v_rec.total_qty, v_ing.unit;
+        v_ing.name, trim_scale(v_ing.current_stock), v_ing.unit, trim_scale(v_rec.total_qty), v_ing.unit;
     END IF;
   END LOOP;
 
