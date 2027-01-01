@@ -150,6 +150,7 @@ export function computeInventoryReport(params: {
 
   const stockInFiltered = params.stockInVouchers
     .filter((v) => {
+      if (v.status === 'cancelled') return false;
       const t = Date.parse(v.occurred_at);
       if (t < fromMs || t >= toExMs) return false;
       if (filter.staffId && v.created_by_id !== filter.staffId) return false;

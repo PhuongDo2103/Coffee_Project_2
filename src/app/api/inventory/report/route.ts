@@ -94,7 +94,11 @@ export async function GET(request: Request) {
       created_by_id: v.created_by_id,
       created_by_name: v.created_by_name,
       note: v.note ?? null,
-      status: 'confirmed',
+      status: v.status === 'cancelled' ? 'cancelled' : 'confirmed',
+      cancelled_at: v.cancelled_at ?? null,
+      cancelled_by_id: v.cancelled_by_id ?? null,
+      cancelled_by_name: v.cancelled_by_name ?? null,
+      cancel_reason: v.cancel_reason ?? null,
     }));
 
     const outByV = new Map<string, StockOutItem[]>();

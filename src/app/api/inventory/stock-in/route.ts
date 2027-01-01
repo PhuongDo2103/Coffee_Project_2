@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuth, requireWarehouseInOutError } from '@/lib/auth/serverAuth';
+import {
+  requireAuth,
+  requireOwner,
+  requireWarehouseInOutError,
+} from '@/lib/auth/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/supabase/apiHelpers';
 import { StockInItem, StockInVoucher } from '@/types/operations';
@@ -17,6 +21,12 @@ const createStockInSchema = z.object({
     .min(1, 'Phiếu nhập kho phải có ít nhất 1 nguyên liệu.'),
   note: z.string().max(500).optional(),
   idempotency_key: z.string().uuid().optional(),
+});
+
+const cancelStockInSchema = z.object({
+  action: z.literal('cancel'),
+  voucher_id: z.string().uuid('Mã phiếu nhập không hợp lệ.'),
+  reason: z.string().trim().min(3, 'Vui lòng nhập lý do hủy phiếu (ít nhất 3 ký tự).').max(300),
 });
 
 export async function GET() {
@@ -72,7 +82,11 @@ export async function GET() {
       created_by_id: v.created_by_id,
       created_by_name: v.created_by_name,
       note: v.note ?? null,
-      status: 'confirmed',
+      status: v.status === 'cancelled' ? 'cancelled' : 'confirmed',
+      cancelled_at: v.cancelled_at ?? null,
+      cancelled_by_id: v.cancelled_by_id ?? null,
+      cancelled_by_name: v.cancelled_by_name ?? null,
+      cancel_reason: v.cancel_reason ?? null,
     }));
 
     return NextResponse.json(
@@ -105,5 +119,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ voucher: data });
   } catch (err) {
     return jsonError(err, 'Không thể tạo phiếu nhập kho.', 400);
+  }
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireOwner();
+  if (auth.error) return auth.error;
+
+  try {
+    const body = cancelStockInSchema.parse(await request.json());
+    const supabase = getSupabaseAdmin();
+
+    const { data, error } = await supabase.rpc('cancel_stock_in_voucher', {
+      p_actor_id: auth.user.id,
+      p_voucher_id: body.voucher_id,
+      p_reason: body.reason,
+    });
+
+    if (error) return jsonError(error, 'Không thể hủy phiếu nhập kho.', 400);
+    return NextResponse.json({ voucher: data });
+  } catch (err) {
+    return jsonError(err, 'Không thể hủy phiếu nhập kho.', 400);
   }
 }

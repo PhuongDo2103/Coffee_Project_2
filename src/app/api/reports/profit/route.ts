@@ -46,6 +46,7 @@ export async function GET(request: Request) {
         supabase
           .from('stock_in_vouchers')
           .select('total_cost_vnd')
+          .eq('status', 'confirmed')
           .gte('occurred_at', startIso)
           .lte('occurred_at', endIso),
         supabase

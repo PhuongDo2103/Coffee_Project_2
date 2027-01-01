@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  Ban,
   ClipboardCheck,
   FileSpreadsheet,
   Pencil,
@@ -14,6 +15,7 @@ import {
 import {
   Ingredient,
   StockAlertState,
+  StockInVoucher,
   StocktakeStatus,
   StocktakeVoucher,
 } from '@/types/operations';
@@ -125,6 +127,10 @@ export function InventoryView() {
   const [stocktakeOpen, setStocktakeOpen] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<StocktakeVoucher | null>(null);
   const [confirmDeactivateIng, setConfirmDeactivateIng] = useState<Ingredient | null>(null);
+  const [cancelStockInTarget, setCancelStockInTarget] = useState<StockInVoucher | null>(null);
+  const [cancelStockInReason, setCancelStockInReason] = useState('');
+  const [cancellingStockIn, setCancellingStockIn] = useState(false);
+  const [cancelStockInError, setCancelStockInError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
 
   const ingredientsQuery = useQuery({
@@ -208,7 +214,11 @@ export function InventoryView() {
     }
     const curMonthPrefix = todayKey.slice(0, 7);
     const monthInCost = stockInList
-      .filter((v) => getHCMDateKey(v.occurred_at).startsWith(curMonthPrefix))
+      .filter(
+        (v) =>
+          v.status !== 'cancelled' &&
+          getHCMDateKey(v.occurred_at).startsWith(curMonthPrefix)
+      )
       .reduce((sum, v) => sum + v.total_cost_vnd, 0);
     const pendingStocktakes = stocktakes.filter((k) => k.status === 'pending').length;
 
@@ -750,56 +760,110 @@ export function InventoryView() {
               Chưa có phiếu nhập kho nào.
             </div>
           ) : (
-            stockInList.map((v) => (
-              <div
-                key={v.id}
-                className="rounded-xl bg-white border border-[#E4E6E1] overflow-hidden"
-              >
-                <div className="px-4 py-3 bg-[#F7F7F4] border-b border-[#EFEFEA] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-bold text-[#1E2521] tabular-nums">
-                      {v.voucher_code}
-                    </span>
-                    <span className="text-[#5A645E] tabular-nums">
-                      {formatDateTimeHCM(v.occurred_at)}
-                    </span>
-                    <span className="text-[#4D5651]">Người nhập: {v.created_by_name}</span>
-                  </div>
-                  <span className="text-sm font-bold text-[#315C48] tabular-nums">
-                    Tổng: {formatVND(v.total_cost_vnd)}
-                  </span>
-                </div>
-                <div className="divide-y divide-[#F2F2EC]">
-                  {v.items.map((it, idx) => (
-                    <div
-                      key={`${v.id}-${idx}`}
-                      className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm"
-                    >
-                      <div>
-                        <span className="font-medium text-[#1E2521]">{it.ingredient_name}</span>
-                        <span className="ml-2 text-xs text-[#6C7670]">{it.category}</span>
-                      </div>
-                      <div className="flex items-center gap-4 text-xs sm:text-sm tabular-nums">
-                        <span className="font-semibold text-[#1E2521]">
-                          +{it.quantity} {it.unit}
+            stockInList.map((v) => {
+              const isCancelled = v.status === 'cancelled';
+              return (
+                <div
+                  key={v.id}
+                  className={`rounded-xl bg-white border overflow-hidden ${
+                    isCancelled ? 'border-[#E8C5C5]' : 'border-[#E4E6E1]'
+                  }`}
+                >
+                  <div
+                    className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
+                      isCancelled
+                        ? 'bg-[#FFF7F7] border-[#F1DCDC]'
+                        : 'bg-[#F7F7F4] border-[#EFEFEA]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-bold text-[#1E2521] tabular-nums">
+                        {v.voucher_code}
+                      </span>
+                      {isCancelled && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#FDF0F0] border border-[#F2C6C6] px-2 py-0.5 text-[11px] font-semibold text-[#B02A2A] whitespace-nowrap">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#C93636]" aria-hidden="true" />
+                          Đã hủy
                         </span>
-                        <span className="text-[#5A645E]">
-                          × {formatVND(it.unit_price_vnd)}
-                        </span>
-                        <span className="font-semibold text-[#315C48]">
-                          {formatVND(it.line_total_vnd)}
-                        </span>
-                      </div>
+                      )}
+                      <span className="text-[#5A645E] tabular-nums">
+                        {formatDateTimeHCM(v.occurred_at)}
+                      </span>
+                      <span className="text-[#4D5651]">Người nhập: {v.created_by_name}</span>
                     </div>
-                  ))}
-                </div>
-                {v.note && (
-                  <div className="px-4 py-2 bg-[#FAF9F6] border-t border-[#F0EFEA] text-xs text-[#5A645E]">
-                    Ghi chú: {v.note}
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`text-sm font-bold tabular-nums ${
+                          isCancelled
+                            ? 'text-[#8A6D6D] line-through'
+                            : 'text-[#315C48]'
+                        }`}
+                      >
+                        Tổng: {formatVND(v.total_cost_vnd)}
+                      </span>
+                      {isOwner && !isCancelled && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCancelStockInTarget(v);
+                            setCancelStockInReason('');
+                            setCancelStockInError(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5BABA] bg-white px-2.5 py-1 text-xs font-medium text-[#B02A2A] hover:bg-[#FDF0F0] transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Ban className="h-3.5 w-3.5" />
+                          Hủy phiếu
+                        </button>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
-            ))
+                  <div className={`divide-y divide-[#F2F2EC] ${isCancelled ? 'opacity-70' : ''}`}>
+                    {v.items.map((it, idx) => (
+                      <div
+                        key={`${v.id}-${idx}`}
+                        className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm"
+                      >
+                        <div>
+                          <span className="font-medium text-[#1E2521]">{it.ingredient_name}</span>
+                          <span className="ml-2 text-xs text-[#6C7670]">{it.category}</span>
+                        </div>
+                        <div className="flex items-center gap-4 text-xs sm:text-sm tabular-nums">
+                          <span className="font-semibold text-[#1E2521]">
+                            +{it.quantity} {it.unit}
+                          </span>
+                          <span className="text-[#5A645E]">
+                            × {formatVND(it.unit_price_vnd)}
+                          </span>
+                          <span
+                            className={`font-semibold ${
+                              isCancelled ? 'text-[#8A6D6D] line-through' : 'text-[#315C48]'
+                            }`}
+                          >
+                            {formatVND(it.line_total_vnd)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {v.note && (
+                    <div className="px-4 py-2 bg-[#FAF9F6] border-t border-[#F0EFEA] text-xs text-[#5A645E]">
+                      Ghi chú: {v.note}
+                    </div>
+                  )}
+                  {isCancelled && (
+                    <div className="px-4 py-2.5 bg-[#FFF7F7] border-t border-[#F1DCDC] text-xs text-[#8E2A2A] space-y-0.5">
+                      <div>
+                        Đã hủy bởi <strong>{v.cancelled_by_name ?? 'Chủ quán'}</strong>
+                        {v.cancelled_at ? ` - ${formatDateTimeHCM(v.cancelled_at)}` : ''}
+                      </div>
+                      {v.cancel_reason && (
+                        <div>Lý do hủy: {v.cancel_reason}</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       )}
@@ -1225,6 +1289,136 @@ export function InventoryView() {
         <p className="text-sm text-[#4A544E] leading-relaxed">
           Nguyên liệu này sẽ ẩn khỏi danh sách nhập/xuất mới nhưng toàn bộ lịch sử trước đây vẫn được giữ nguyên trong báo cáo. Bạn có thể bấm <strong>Mở lại</strong> bất cứ lúc nào.
         </p>
+      </Modal>
+
+      {/* Confirmation modal for Owner cancelling a Stock-In voucher */}
+      <Modal
+        open={Boolean(cancelStockInTarget)}
+        onClose={() => {
+          if (!cancellingStockIn) {
+            setCancelStockInTarget(null);
+            setCancelStockInReason('');
+            setCancelStockInError(null);
+          }
+        }}
+        title="Xác nhận hủy phiếu nhập kho"
+        subtitle={
+          cancelStockInTarget
+            ? `${cancelStockInTarget.voucher_code} - ${formatDateTimeHCM(cancelStockInTarget.occurred_at)}`
+            : undefined
+        }
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={cancellingStockIn}
+              onClick={() => {
+                setCancelStockInTarget(null);
+                setCancelStockInReason('');
+                setCancelStockInError(null);
+              }}
+              className="w-full sm:w-auto"
+            >
+              Quay lại
+            </Button>
+            <Button
+              variant="danger"
+              disabled={cancellingStockIn}
+              onClick={async () => {
+                if (!cancelStockInTarget) return;
+                const reason = cancelStockInReason.trim();
+                if (reason.length < 3) {
+                  setCancelStockInError('Vui lòng nhập lý do hủy phiếu (ít nhất 3 ký tự).');
+                  return;
+                }
+                setCancelStockInError(null);
+                setCancellingStockIn(true);
+                try {
+                  await operationsRepository.cancelStockIn({
+                    voucher_id: cancelStockInTarget.id,
+                    reason,
+                  });
+                  showToast({
+                    kind: 'success',
+                    title: `Đã hủy phiếu ${cancelStockInTarget.voucher_code}`,
+                    description: 'Tồn kho trong và chi phí nguyên liệu đã được tự động trừ lại.',
+                  });
+                  setCancelStockInTarget(null);
+                  setCancelStockInReason('');
+                  bump();
+                  void queryClient.invalidateQueries({ queryKey: ['reports'] });
+                } catch (err) {
+                  setCancelStockInError(
+                    normalizeClientError(err, 'Không thể hủy phiếu nhập kho.')
+                  );
+                } finally {
+                  setCancellingStockIn(false);
+                }
+              }}
+              className="w-full sm:w-auto"
+            >
+              {cancellingStockIn ? 'Đang hủy...' : 'Xác nhận hủy phiếu'}
+            </Button>
+          </>
+        }
+      >
+        {cancelStockInTarget && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-[#F1DCDC] bg-[#FFF7F7] px-3.5 py-3 text-xs text-[#6B2D2D] leading-relaxed">
+              Phiếu <strong>{cancelStockInTarget.voucher_code}</strong> sẽ chuyển sang trạng thái{' '}
+              <strong>Đã hủy</strong> (vẫn giữ nguyên lịch sử để đối soát). Hệ thống sẽ trừ lại
+              tồn kho các món bên dưới và loại{' '}
+              <strong className="tabular-nums">
+                {formatVND(cancelStockInTarget.total_cost_vnd)}
+              </strong>{' '}
+              khỏi chi phí trong Báo cáo Lợi nhuận.
+            </div>
+
+            <div className="rounded-lg border border-[#E4E6E1] divide-y divide-[#EFEFEA] text-sm">
+              {cancelStockInTarget.items.map((it, idx) => (
+                <div
+                  key={`${cancelStockInTarget.id}-cancel-${idx}`}
+                  className="px-3.5 py-2 flex items-center justify-between gap-2"
+                >
+                  <span className="font-medium text-[#1E2521]">{it.ingredient_name}</span>
+                  <span className="text-xs sm:text-sm font-semibold text-[#B02A2A] tabular-nums">
+                    -{it.quantity} {it.unit}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <label
+                htmlFor="cancel-stock-in-reason"
+                className="block text-xs font-semibold text-[#1E2521] mb-1.5"
+              >
+                Lý do hủy phiếu <span className="text-[#B02A2A]">*</span>
+              </label>
+              <textarea
+                id="cancel-stock-in-reason"
+                rows={3}
+                value={cancelStockInReason}
+                onChange={(e) => {
+                  setCancelStockInReason(e.target.value);
+                  if (cancelStockInError) setCancelStockInError(null);
+                }}
+                placeholder="VD: Nhân viên nhập dư 50 gói trà, sẽ nhập lại phiếu đúng"
+                className="w-full rounded-lg border border-[#DCDCD3] bg-white px-3 py-2 text-sm text-[#1E2521] focus-visible:border-[#315C48] focus-visible:ring-2 focus-visible:ring-[#315C48]/20 focus-visible:outline-none"
+              />
+            </div>
+
+            {cancelStockInError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[#F2C6C6] bg-[#FDF0F0] px-3 py-2 text-xs text-[#B02A2A]"
+              >
+                {cancelStockInError}
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

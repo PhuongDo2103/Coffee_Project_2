@@ -136,6 +136,17 @@ export const operationsRepository = {
     return res.voucher;
   },
 
+  async cancelStockIn(input: {
+    voucher_id: string;
+    reason: string;
+  }): Promise<StockInVoucher> {
+    const res = await opsFetch<{ voucher: StockInVoucher }>('/api/inventory/stock-in', {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'cancel', ...input }),
+    });
+    return res.voucher;
+  },
+
   async listStockOut(): Promise<StockOutVoucher[]> {
     const res = await opsFetch<{ vouchers: StockOutVoucher[] }>('/api/inventory/stock-out');
     return res.vouchers ?? [];

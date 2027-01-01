@@ -181,7 +181,11 @@ export interface StockInVoucher {
   staff_name?: string;
   shift_label?: string;
   note: string | null;
-  status: 'confirmed';
+  status: 'confirmed' | 'cancelled';
+  cancelled_at?: string | null;
+  cancelled_by_id?: string | null;
+  cancelled_by_name?: string | null;
+  cancel_reason?: string | null;
 }
 
 export interface StockOutItem {
