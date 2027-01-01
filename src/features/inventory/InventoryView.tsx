@@ -1376,18 +1376,38 @@ export function InventoryView() {
             </div>
 
             <div className="rounded-lg border border-[#E4E6E1] divide-y divide-[#EFEFEA] text-sm">
-              {cancelStockInTarget.items.map((it, idx) => (
-                <div
-                  key={`${cancelStockInTarget.id}-cancel-${idx}`}
-                  className="px-3.5 py-2 flex items-center justify-between gap-2"
-                >
-                  <span className="font-medium text-[#1E2521]">{it.ingredient_name}</span>
-                  <span className="text-xs sm:text-sm font-semibold text-[#B02A2A] tabular-nums">
-                    -{it.quantity} {it.unit}
-                  </span>
-                </div>
-              ))}
+              {cancelStockInTarget.items.map((it, idx) => {
+                const ing = ingredients.find((x) => x.id === it.ingredient_id);
+                const isShort = ing ? ing.current_stock < it.quantity : false;
+                return (
+                  <div
+                    key={`${cancelStockInTarget.id}-cancel-${idx}`}
+                    className="px-3.5 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-[#1E2521]">{it.ingredient_name}</span>
+                      {isShort && ing && (
+                        <div className="text-[11px] text-[#9A5B13]">
+                          Tồn hiện tại: {ing.current_stock} {it.unit} (sẽ đưa về 0)
+                        </div>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs sm:text-sm font-semibold text-[#B02A2A] tabular-nums">
+                      -{it.quantity} {it.unit}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
+
+            {cancelStockInTarget.items.some((it) => {
+              const ing = ingredients.find((x) => x.id === it.ingredient_id);
+              return ing ? ing.current_stock < it.quantity : false;
+            }) && (
+              <div className="rounded-lg border border-[#F0D5A8] bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#8A5210] leading-relaxed">
+                <strong>Lưu ý:</strong> Một số món đã được xuất bớt nên không đủ số lượng để trừ lại. Nếu xác nhận hủy, hệ thống vẫn hủy phiếu và đưa tồn kho các món thiếu về <strong>0</strong>. Sau khi hủy, bạn nên kiểm kê lại các món đó để khớp thực tế trên kệ.
+              </div>
+            )}
 
             <div>
               <label
