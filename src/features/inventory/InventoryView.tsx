@@ -1400,14 +1400,31 @@ export function InventoryView() {
               })}
             </div>
 
-            {cancelStockInTarget.items.some((it) => {
-              const ing = ingredients.find((x) => x.id === it.ingredient_id);
-              return ing ? ing.current_stock < it.quantity : false;
-            }) && (
-              <div className="rounded-lg border border-[#F0D5A8] bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#8A5210] leading-relaxed">
-                <strong>Lưu ý:</strong> Một số món đã được xuất bớt nên không đủ số lượng để trừ lại. Nếu xác nhận hủy, hệ thống vẫn hủy phiếu và đưa tồn kho các món thiếu về <strong>0</strong>. Sau khi hủy, bạn nên kiểm kê lại các món đó để khớp thực tế trên kệ.
-              </div>
-            )}
+            {(() => {
+              const shortItems = cancelStockInTarget.items
+                .map((it) => {
+                  const ing = ingredients.find((x) => x.id === it.ingredient_id);
+                  if (!ing || ing.current_stock >= it.quantity) return null;
+                  return { item: it, current: ing.current_stock };
+                })
+                .filter((x): x is NonNullable<typeof x> => x !== null);
+              if (shortItems.length === 0) return null;
+              return (
+                <div className="rounded-lg border border-[#F0D5A8] bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#8A5210] leading-relaxed space-y-1.5">
+                  <div>
+                    <strong>Lưu ý ({shortItems.length} món không đủ tồn để trừ lại):</strong>{' '}
+                    Các món dưới đây sẽ được đưa về <strong>0</strong> khi hủy. Sau khi hủy, bạn nên kiểm kê lại đúng các món này:
+                  </div>
+                  <ul className="list-disc pl-4 space-y-0.5 font-medium">
+                    {shortItems.map(({ item, current }, idx) => (
+                      <li key={`${cancelStockInTarget.id}-short-${idx}`}>
+                        {item.ingredient_name}: còn {current} {item.unit} / cần trừ {item.quantity} {item.unit} (sẽ về 0)
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
 
             <div>
               <label
